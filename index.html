@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MrVinograd Premium - Умный агрегатор цен</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8e44ad',
+                        secondary: '#3498db',
+                        accent: '#9b59b6',
+                        success: '#2ecc71',
+                        warning: '#f39c12',
+                        danger: '#e74c3c',
+                        dark: {
+                            800: '#1a1a2e',
+                            900: '#0f0f1b'
+                        }
+                    },
+                    borderRadius: {
+                        'none': '0px',
+                        'sm': '4px',
+                        DEFAULT: '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '20px',
+                        '2xl': '24px',
+                        '3xl': '32px',
+                        'full': '9999px',
+                        'button': '8px'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary: #8e44ad;
+            --primary-light: #9b59b6;
+            --primary-dark: #7d3c98;
+            --secondary: #3498db;
+            --accent: #9b59b6;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 70px;
+            padding-top: 70px;
+            background-color: var(--gray-50);
+            transition: background-color 0.3s ease;
+        }
+        
+        .dark body {
+            background-color: var(--dark-900);
+            color: var(--gray-200);
+        }
+        
+        .price-chart {
+            height: 120px;
+            position: relative;
+        }
+        
+        .notification {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            opacity: 1;
+        }
+        
+        .search-suggestions-enter {
+            animation: fadeIn 0.2s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.1);
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(142, 68, 173, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(142, 68, 173, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(142, 68, 173, 0); }
+        }
+        
+        .skeleton-loading {
+            background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 50%, var(--gray-100) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .page {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        
+        .page.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .favorite-btn.active {
+            color: var(--danger);
+        }
+        
+        .track-btn.active {
+            color: var(--secondary);
+        }
+        
+        .theme-toggle {
+            transition: transform 0.5s ease;
+        }
+        
+        .theme-toggle:hover {
+            transform: rotate(30deg);
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease forwards;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .slide-out {
+            animation: slideOut 0.5s ease forwards;
+        }
+        
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(-100%); opacity: 0; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        
+        .price-drop {
+            animation: priceDrop 1s ease;
+        }
+        
+        @keyframes priceDrop {
+            0% { transform: translateY(-20px); opacity: 0; }
+            70% { transform: translateY(5px); }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        
+        .dark .card {
+            background-color: var(--dark-800);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .dark .text-gray-600 {
+            color: var(--gray-400);
+        }
+        
+        .dark .bg-gray-50 {
+            background-color: var(--dark-800);
+        }
+        
+        .dark .bg-white {
+            background-color: var(--dark-800);
+        }
+        
+        .dark .bg-primary\/5 {
+            background-color: rgba(142, 68, 173, 0.1);
+        }
+        
+        .dark .text-gray-500 {
+            color: var(--gray-400);
+        }
+        
+        .dark .text-gray-400 {
+            color: var(--gray-500);
+        }
+        
+        .dark .border-gray-100 {
+            border-color: rgba(255,255,255,0.1);
+        }
+        
+        .dark .bg-gray-100 {
+            background-color: rgba(255,255,255,0.05);
+        }
+        
+        .dark input {
+            background-color: rgba(255,255,255,0.05);
+            color: var(--gray-200);
+        }
+        
+        .dark .search-suggestions {
+            background-color: var(--dark-800);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .dark .search-filters {
+            background-color: var(--dark-800);
+        }
+        
+        .dark .nav-menu {
+            background-color: var(--dark-800);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .price-comparison-bar {
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            background: var(--gray-200);
+        }
+        
+        .dark .price-comparison-bar {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .floating-btn {
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+        
+        .chart-card {
+            background: linear-gradient(135deg, rgba(142,68,173,0.05) 0%, rgba(52,152,219,0.05) 100%);
+        }
+        
+        .dark .chart-card {
+            background: linear-gradient(135deg, rgba(142,68,173,0.1) 0%, rgba(52,152,219,0.1) 100%);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+        
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .compare-card {
+            border-left: 3px solid var(--primary);
+        }
+        
+        .dark .compare-card {
+            border-left: 3px solid var(--primary-light);
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(10px);
+        }
+        
+        .dark .stat-card {
+            background: rgba(26,26,46,0.8);
+        }
+        
+        .price-trend-up {
+            background: rgba(46,204,113,0.15);
+            color: #27ae60;
+        }
+        
+        .price-trend-down {
+            background: rgba(231,76,60,0.15);
+            color: #c0392b;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-dark-900">
+    <!-- Верхняя навигация -->
+    <header class="fixed top-0 left-0 w-full bg-white dark:bg-dark-800 shadow-md z-50">
+        <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center">
+                <div class="text-primary dark:text-purple-300 text-2xl font-bold mr-2">MrVinograd</div>
+                <span class="bg-primary/10 text-primary dark:bg-purple-900/20 dark:text-purple-300 text-xs px-2 py-1 rounded-full">Premium</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button class="theme-toggle w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer relative notification-btn">
+                    <i class="ri-moon-line ri-lg dark:ri-sun-line"></i>
+                </button>
+                <button class="w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer relative notification-btn">
+                    <i class="ri-notification-3-line ri-lg"></i>
+                    <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full notification-badge hidden"></span>
+                </button>
+                <button class="w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer favorites-btn">
+                    <i class="ri-heart-line ri-lg"></i>
+                </button>
+                <button class="w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer compare-btn">
+                    <i class="ri-bar-chart-line ri-lg"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Поисковая строка -->
+        <div class="px-4 pb-3">
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="Поиск товаров..." class="w-full py-2 pl-10 pr-12 bg-gray-100 dark:bg-gray-700 rounded-button focus:outline-none focus:ring-2 focus:ring-primary text-sm dark:text-gray-200" autocomplete="off">
+                <div class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                    <i class="ri-search-line"></i>
+                </div>
+                <button id="searchClear" class="absolute right-10 top-1/2 transform -translate-y-1/2 w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hidden cursor-pointer">
+                    <i class="ri-close-line"></i>
+                </button>
+                <button id="searchFilter" class="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 flex items-center justify-center text-gray-500 dark:text-gray-400 cursor-pointer">
+                    <i class="ri-filter-3-line"></i>
+                </button>
+            </div>
+            
+            <!-- Поисковые подсказки -->
+            <div id="searchSuggestions" class="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-dark-800 rounded-lg shadow-lg z-50 max-h-[70vh] overflow-y-auto hidden mx-4 search-suggestions-enter border border-gray-200 dark:border-gray-700">
+                <div class="p-2">
+                    <div class="flex items-center justify-between px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400">
+                        <span>Недавние запросы</span>
+                        <button class="text-xs text-primary hover:text-primary/80 dark:hover:text-purple-300 cursor-pointer" id="clearHistory">Очистить</button>
+                    </div>
+                    <div class="space-y-1 mt-1" id="recentSearchesContainer">
+                        <!-- Динамически заполняется -->
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400 mt-3">
+                        <span>Популярные запросы</span>
+                    </div>
+                    <div class="space-y-1 mt-1" id="popularSearchesContainer">
+                        <!-- Динамически заполняется -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Фильтры поиска -->
+            <div id="searchFilters" class="fixed inset-0 bg-black/50 z-50 hidden">
+                <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-dark-800 rounded-t-2xl max-h-[90vh] overflow-y-auto">
+                    <div class="sticky top-0 bg-white dark:bg-dark-800 border-b border-gray-100 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
+                        <h3 class="text-lg font-medium dark:text-gray-200">Фильтры</h3>
+                        <button id="closeFilters" class="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-400 cursor-pointer">
+                            <i class="ri-close-line ri-xl"></i>
+                        </button>
+                    </div>
+                    <div class="p-4 space-y-6">
+                        <!-- Маркетплейсы -->
+                        <div>
+                            <h4 class="font-medium mb-3 dark:text-gray-200">Маркетплейсы</h4>
+                            <div class="space-y-2" id="marketplacesFilter">
+                                <!-- Динамически заполняется -->
+                            </div>
+                        </div>
+                        
+                        <!-- Цена -->
+                        <div>
+                            <h4 class="font-medium mb-3 dark:text-gray-200">Цена</h4>
+                            <div class="flex items-center space-x-2">
+                                <div class="relative flex-1">
+                                    <input type="number" placeholder="От" class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-button text-sm border-none dark:text-gray-200" id="priceMin">
+                                    <div class="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-400">₽</div>
+                                </div>
+                                <div class="relative flex-1">
+                                    <input type="number" placeholder="До" class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-button text-sm border-none dark:text-gray-200" id="priceMax">
+                                    <div class="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-400">₽</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Сортировка -->
+                        <div>
+                            <h4 class="font-medium mb-3 dark:text-gray-200">Сортировка</h4>
+                            <div class="space-y-2" id="sortOptions">
+                                <!-- Динамически заполняется -->
+                            </div>
+                        </div>
+                        
+                        <!-- Наличие и доставка -->
+                        <div>
+                            <h4 class="font-medium mb-3 dark:text-gray-200">Дополнительно</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center cursor-pointer dark:text-gray-300">
+                                    <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" id="inStockFilter">
+                                    <span class="ml-2">Только в наличии</span>
+                                </label>
+                                <label class="flex items-center cursor-pointer dark:text-gray-300">
+                                    <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" id="freeDeliveryFilter">
+                                    <span class="ml-2">Бесплатная доставка</span>
+                                </label>
+                                <label class="flex items-center cursor-pointer dark:text-gray-300">
+                                    <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" id="hasDiscountFilter">
+                                    <span class="ml-2">Есть скидка</span>
+                                </label>
+                                <label class="flex items-center cursor-pointer dark:text-gray-300">
+                                    <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" id="priceDropFilter">
+                                    <span class="ml-2">Падение цены</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sticky bottom-0 bg-white dark:bg-dark-800 border-t border-gray-100 dark:border-gray-700 p-4">
+                        <button class="w-full bg-primary text-white py-3 rounded-button font-medium cursor-pointer hover:bg-primary/90 transition-colors" id="applyFilters">
+                            Показать результаты
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Главная страница -->
+    <div id="homePage" class="page active">
+        <!-- Статистика и уведомления -->
+        <div class="px-4 pt-4">
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="stat-card bg-white dark:bg-dark-800 rounded-lg p-3 shadow-sm">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-primary/10 dark:bg-purple-900/20 rounded-full flex items-center justify-center mr-3">
+                            <i class="ri-line-chart-line text-primary dark:text-purple-300"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">Отслеживаете</div>
+                            <div class="font-bold text-lg dark:text-gray-200">12 товаров</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card bg-white dark:bg-dark-800 rounded-lg p-3 shadow-sm">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mr-3">
+                            <i class="ri-arrow-down-line text-green-500"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">Экономия</div>
+                            <div class="font-bold text-lg dark:text-gray-200">8 450 ₽</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Уведомление о падении цены -->
+            <div class="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-3 text-white mb-4">
+                <div class="flex items-center">
+                    <i class="ri-arrow-down-line text-2xl mr-2"></i>
+                    <div>
+                        <div class="font-medium">Снижение цены!</div>
+                        <div class="text-sm opacity-90">Наушники Apple AirPods Pro 2 упали в цене на 15%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Маркетплейсы -->
+        <div class="px-4 py-2">
+            <div class="flex justify-between overflow-x-auto pb-2 gap-2" id="marketplacesContainer">
+                <!-- Динамически заполняется -->
+            </div>
+        </div>
+        
+        <!-- Популярные категории -->
+        <div class="px-4 mb-5">
+            <h2 class="text-lg font-semibold mb-3 dark:text-gray-200">Популярные категории</h2>
+            <div class="grid grid-cols-4 gap-3" id="categoriesContainer">
+                <!-- Динамически заполняется -->
+            </div>
+        </div>
+        
+        <!-- Лучшие предложения -->
+        <div class="px-4 mb-5">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg font-semibold dark:text-gray-200">Лучшие предложения</h2>
+                <button class="text-primary text-sm cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors flex items-center" id="viewAllOffers">
+                    Все <i class="ri-arrow-right-s-line ml-1"></i>
+                </button>
+            </div>
+            <div class="space-y-4" id="bestOffersContainer">
+                <!-- Динамически заполняется -->
+            </div>
+        </div>
+        
+        <!-- Рекомендации -->
+        <div class="px-4 mb-5">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg font-semibold dark:text-gray-200">Рекомендуем вам</h2>
+                <button class="text-primary text-sm cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors flex items-center" id="viewAllRecommendations">
+                    Все <i class="ri-arrow-right-s-line ml-1"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3" id="recommendationsContainer">
+                <!-- Динамически заполняется -->
+            </div>
+        </div>
+        
+        <!-- Преимущества -->
+        <div class="px-4 py-5 bg-primary/5 dark:bg-purple-900/10 mb-5 rounded-xl">
+            <h2 class="text-lg font-semibold mb-4 text-center dark:text-gray-200">Почему выбирают MrVinograd</h2>
+            <div class="space-y-4">
+                <div class="flex items-start">
+                    <div class="w-10 h-10 flex items-center justify-center bg-primary/20 dark:bg-purple-700/30 rounded-full mr-3 flex-shrink-0">
+                        <i class="ri-time-line text-primary dark:text-purple-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-medium mb-1 dark:text-gray-200">Экономия времени</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Все предложения с разных маркетплейсов в одном месте</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="w-10 h-10 flex items-center justify-center bg-primary/20 dark:bg-purple-700/30 rounded-full mr-3 flex-shrink-0">
+                        <i class="ri-money-dollar-circle-line text-primary dark:text-purple-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-medium mb-1 dark:text-gray-200">Экономия денег</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Находите лучшие цены и скидки на нужные товары</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="w-10 h-10 flex items-center justify-center bg-primary/20 dark:bg-purple-700/30 rounded-full mr-3 flex-shrink-0">
+                        <i class="ri-line-chart-line text-primary dark:text-purple-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-medium mb-1 dark:text-gray-200">Умные рекомендации</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Система подсказывает, когда выгоднее покупать товар</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="w-10 h-10 flex items-center justify-center bg-primary/20 dark:bg-purple-700/30 rounded-full mr-3 flex-shrink-0">
+                        <i class="ri-user-smile-line text-primary dark:text-purple-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-medium mb-1 dark:text-gray-200">Без регистрации</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Начинайте использовать сразу после открытия сайта</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница избранного -->
+    <div id="favoritesPage" class="page">
+        <div class="px-4 py-4">
+            <h2 class="text-lg font-semibold mb-4 dark:text-gray-200">Избранные товары</h2>
+            <div id="favoritesContainer" class="space-y-4">
+                <!-- Динамически заполняется -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница аналитики -->
+    <div id="analyticsPage" class="page">
+        <div class="px-4 py-4">
+            <h2 class="text-lg font-semibold mb-4 dark:text-gray-200">Аналитика цен</h2>
+            <div id="analyticsContainer">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-white dark:bg-dark-800 rounded-lg p-3 shadow-sm">
+                        <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Отслеживаете</div>
+                        <div class="text-2xl font-bold dark:text-gray-200">8 товаров</div>
+                    </div>
+                    <div class="bg-white dark:bg-dark-800 rounded-lg p-3 shadow-sm">
+                        <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Средняя экономия</div>
+                        <div class="text-2xl font-bold text-green-500">1 240 ₽</div>
+                    </div>
+                </div>
+                
+                <div class="chart-card bg-gray-50 dark:bg-dark-800 rounded-lg p-4 mb-4 shadow-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-medium dark:text-gray-200">История изменений цен</h3>
+                        <div class="flex items-center space-x-2">
+                            <button class="text-xs bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">7 дн</button>
+                            <button class="text-xs bg-primary text-white px-2 py-1 rounded">30 дн</button>
+                            <button class="text-xs bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">90 дн</button>
+                        </div>
+                    </div>
+                    <div id="priceHistoryChart" class="h-64"></div>
+                </div>
+                
+                <div class="bg-white dark:bg-dark-800 rounded-lg p-4 shadow-sm">
+                    <h3 class="font-medium mb-3 dark:text-gray-200">Сравнение цен</h3>
+                    <div id="priceComparisonContainer" class="space-y-4">
+                        <!-- Динамически заполняется -->
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h3 class="font-medium mb-3 dark:text-gray-200">Тренды цен</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-3 bg-white dark:bg-dark-800 rounded-lg shadow-sm">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center mr-3">
+                                    <img src="https://images.unsplash.com/photo-1613047508038-ecb25a3d0f5f?auto=format&fit=crop&w=100" alt="Наушники" class="w-8 h-8 object-contain">
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium dark:text-gray-200">AirPods Pro 2</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Apple</p>
+                                </div>
+                            </div>
+                            <div class="price-trend-down px-2 py-1 rounded-full text-xs font-medium">
+                                <i class="ri-arrow-down-line"></i> 15%
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-white dark:bg-dark-800 rounded-lg shadow-sm">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center mr-3">
+                                    <img src="https://images.unsplash.com/photo-1610945264803-c22b62d2a7b3?auto=format&fit=crop&w=100" alt="Смартфон" class="w-8 h-8 object-contain">
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium dark:text-gray-200">Xiaomi Redmi Note 12</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Xiaomi</p>
+                                </div>
+                            </div>
+                            <div class="price-trend-up px-2 py-1 rounded-full text-xs font-medium">
+                                <i class="ri-arrow-up-line"></i> 8%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница сравнения -->
+    <div id="comparePage" class="page">
+        <div class="px-4 py-4">
+            <h2 class="text-lg font-semibold mb-4 dark:text-gray-200">Сравнение товаров</h2>
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-medium dark:text-gray-200">Выбранные товары</h3>
+                    <button class="text-primary text-sm cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors">
+                        Добавить товар
+                    </button>
+                </div>
+                <div class="compare-grid">
+                    <div class="compare-card bg-white dark:bg-dark-800 rounded-lg p-4 shadow-sm">
+                        <div class="flex items-center mb-3">
+                            <img src="https://images.unsplash.com/photo-1613047508038-ecb25a3d0f5f?auto=format&fit=crop&w=200" alt="Наушники" class="w-16 h-16 object-contain mr-3">
+                            <div>
+                                <h4 class="font-medium dark:text-gray-200">AirPods Pro 2</h4>
+                                <div class="text-sm text-gray-500 dark:text-gray-400">Apple</div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">Цена:</span>
+                                <span class="font-medium dark:text-gray-200">19 990 ₽</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">Рейтинг:</span>
+                                <span class="font-medium dark:text-gray-200">4.9/5</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">Скидка:</span>
+                                <span class="font-medium text-green-500">-20%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="compare-card bg-white dark:bg-dark-800 rounded-lg p-4 shadow-sm">
+                        <div class="flex items-center mb-3">
+                            <img src="https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=200" alt="Колонка" class="w-16 h-16 object-contain mr-3">
+                            <div>
+                                <h4 class="font-medium dark:text-gray-200">JBL Charge 5</h4>
+                                <div class="text-sm text-gray-500 dark:text-gray-400">JBL</div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">Цена:</span>
+                                <span class="font-medium dark:text-gray-200">9 990 ₽</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">Рейтинг:</span>
+                                <span class="font-medium dark:text-gray-200">4.8/5</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">Скидка:</span>
+                                <span class="font-medium text-green-500">-16%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white dark:bg-dark-800 rounded-lg p-4 shadow-sm">
+                <h3 class="font-medium mb-3 dark:text-gray-200">Сравнение характеристик</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-100 dark:border-gray-700">
+                                <th class="text-left py-2 text-gray-500 dark:text-gray-400">Характеристика</th>
+                                <th class="text-left py-2">AirPods Pro 2</th>
+                                <th class="text-left py-2">JBL Charge 5</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b border-gray-100 dark:border-gray-700">
+                                <td class="py-3 text-gray-500 dark:text-gray-400">Тип</td>
+                                <td class="py-3 font-medium dark:text-gray-200">Наушники</td>
+                                <td class="py-3 font-medium dark:text-gray-200">Колонка</td>
+                            </tr>
+                            <tr class="border-b border-gray-100 dark:border-gray-700">
+                                <td class="py-3 text-gray-500 dark:text-gray-400">Время работы</td>
+                                <td class="py-3 font-medium dark:text-gray-200">6 часов</td>
+                                <td class="py-3 font-medium dark:text-gray-200">20 часов</td>
+                            </tr>
+                            <tr class="border-b border-gray-100 dark:border-gray-700">
+                                <td class="py-3 text-gray-500 dark:text-gray-400">Водозащита</td>
+                                <td class="py-3 font-medium dark:text-gray-200">IPX4</td>
+                                <td class="py-3 font-medium dark:text-gray-200">IP67</td>
+                            </tr>
+                            <tr class="border-b border-gray-100 dark:border-gray-700">
+                                <td class="py-3 text-gray-500 dark:text-gray-400">Вес</td>
+                                <td class="py-3 font-medium dark:text-gray-200">48 г</td>
+                                <td class="py-3 font-medium dark:text-gray-200">960 г</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 text-gray-500 dark:text-gray-400">Гарантия</td>
+                                <td class="py-3 font-medium dark:text-gray-200">1 год</td>
+                                <td class="py-3 font-medium dark:text-gray-200">2 года</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница профиля -->
+    <div id="profilePage" class="page">
+        <div class="px-4 py-4">
+            <h2 class="text-lg font-semibold mb-4 dark:text-gray-200">Ваш профиль</h2>
+            <div class="bg-white dark:bg-dark-800 rounded-lg p-4 mb-4 shadow-sm">
+                <div class="flex items-center mb-4">
+                    <div class="w-16 h-16 rounded-full bg-primary/10 dark:bg-purple-900/20 flex items-center justify-center mr-3">
+                        <i class="ri-user-line text-primary dark:text-purple-300 text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold dark:text-gray-200">Гость</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Зарегистрируйтесь для сохранения данных</p>
+                    </div>
+                </div>
+                <button class="w-full gradient-bg text-white py-2 rounded-button font-medium cursor-pointer hover:opacity-90 transition-opacity mb-3">
+                    Войти / Зарегистрироваться
+                </button>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-500 dark:text-gray-400">Темная тема</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" class="sr-only peer" id="themeSwitch">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="bg-white dark:bg-dark-800 rounded-lg p-4 shadow-sm">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-medium dark:text-gray-200">История поиска</h3>
+                    <button id="clearAllHistory" class="text-primary text-sm cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors">
+                        Очистить
+                    </button>
+                </div>
+                <div id="searchHistoryContainer" class="space-y-2">
+                    <!-- Динамически заполняется -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Кнопка "Наверх" -->
+    <button id="scrollToTop" class="fixed bottom-20 right-4 w-12 h-12 bg-primary text-white rounded-full shadow-lg flex items-center justify-center cursor-pointer opacity-0 transition-opacity duration-300 hover:bg-primary/90 floating-btn">
+        <i class="ri-arrow-up-line"></i>
+    </button>
+
+    <!-- Нижнее меню -->
+    <nav class="fixed bottom-0 left-0 w-full bg-white dark:bg-dark-800 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] z-50 nav-menu">
+        <div class="grid grid-cols-5 h-16">
+            <button class="flex flex-col items-center justify-center text-primary cursor-pointer nav-btn" data-page="homePage">
+                <i class="ri-home-5-fill ri-lg"></i>
+                <span class="text-xs mt-1">Главная</span>
+            </button>
+            <button class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors nav-btn" data-page="favoritesPage">
+                <i class="ri-heart-line ri-lg"></i>
+                <span class="text-xs mt-1">Избранное</span>
+            </button>
+            <button class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors nav-btn" data-page="analyticsPage">
+                <i class="ri-line-chart-line ri-lg"></i>
+                <span class="text-xs mt-1">Аналитика</span>
+            </button>
+            <button class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors nav-btn" data-page="comparePage">
+                <i class="ri-bar-chart-line ri-lg"></i>
+                <span class="text-xs mt-1">Сравнить</span>
+            </button>
+            <button class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 cursor-pointer hover:text-primary/80 dark:hover:text-purple-300 transition-colors nav-btn" data-page="profilePage">
+                <i class="ri-user-line ri-lg"></i>
+                <span class="text-xs mt-1">Профиль</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // Константы и классы данных
+        const MARKETPLACES = {
+            WILDBERRIES: { id: 'wildberries', name: 'Лесные ягоды', color: 'bg-red-100 dark:bg-red-900/30', icon: 'ri-plant-line', logoColor: 'text-red-500' },
+            OZON: { id: 'ozon', name: 'Озон', color: 'bg-blue-100 dark:bg-blue-900/30', icon: 'ri-shopping-cart-line', logoColor: 'text-blue-500' },
+            YANDEX: { id: 'yandex', name: 'Яндекс Маркет', color: 'bg-yellow-100 dark:bg-yellow-900/30', icon: 'ri-store-line', logoColor: 'text-yellow-500' },
+            ALI: { id: 'ali', name: 'Алиэкспресс', color: 'bg-orange-100 dark:bg-orange-900/30', icon: 'ri-earth-line', logoColor: 'text-orange-500' },
+            SBER: { id: 'sber', name: 'СберМегаМаркет', color: 'bg-green-100 dark:bg-green-900/30', icon: 'ri-bank-card-line', logoColor: 'text-green-500' }
+        };
+
+        const CATEGORIES = [
+            { id: 'smartphones', name: 'Смартфоны', icon: 'ri-smartphone-line', color: 'bg-purple-500' },
+            { id: 'laptops', name: 'Ноутбуки', icon: 'ri-laptop-line', color: 'bg-blue-500' },
+            { id: 'headphones', name: 'Наушники', icon: 'ri-headphone-line', color: 'bg-green-500' },
+            { id: 'watches', name: 'Часы', icon: 'ri-watch-line', color: 'bg-red-500' },
+            { id: 'tablets', name: 'Планшеты', icon: 'ri-tablet-line', color: 'bg-yellow-500' },
+            { id: 'tvs', name: 'Телевизоры', icon: 'ri-tv-line', color: 'bg-indigo-500' },
+            { id: 'cameras', name: 'Фотоаппараты', icon: 'ri-camera-line', color: 'bg-pink-500' },
+            { id: 'gaming', name: 'Игры и консоли', icon: 'ri-gamepad-line', color: 'bg-orange-500' }
+        ];
+
+        class Product {
+            constructor(id, name, description, currentPrice, originalPrice, discount, marketplace, rating, delivery, inStock, imageUrl, category) {
+                this.id = id;
+                this.name = name;
+                this.description = description;
+                this.currentPrice = currentPrice;
+                this.originalPrice = originalPrice;
+                this.discount = discount;
+                this.marketplace = marketplace;
+                this.rating = rating;
+                this.delivery = delivery;
+                this.inStock = inStock;
+                this.imageUrl = imageUrl;
+                this.category = category;
+                this.priceHistory = this.generatePriceHistory();
+            }
+
+            generatePriceHistory() {
+                const basePrice = this.originalPrice;
+                const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+                const history = [];
+                
+                // Генерация данных за последние 6 месяцев
+                for (let i = 6; i >= 0; i--) {
+                    const variation = Math.random() * 0.2 - 0.1; // -10% to +10%
+                    const price = Math.round(basePrice * (1 + variation));
+                    const monthIndex = (new Date().getMonth() - i + 12) % 12;
+                    
+                    history.push({
+                        month: months[monthIndex],
+                        price: price
+                    });
+                }
+                
+                // Добавляем текущую цену
+                history.push({
+                    month: months[new Date().getMonth()],
+                    price: this.currentPrice
+                });
+                
+                return history;
+            }
+            
+            getPriceChangePercentage() {
+                const firstPrice = this.priceHistory[0].price;
+                const lastPrice = this.priceHistory[this.priceHistory.length - 1].price;
+                const change = ((lastPrice - firstPrice) / firstPrice) * 100;
+                return Math.round(change * 10) / 10; // Округляем до одного знака после запятой
+            }
+        }
+
+        class AppState {
+            constructor() {
+                this.favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+                this.tracked = JSON.parse(localStorage.getItem('tracked')) || [];
+                this.searchHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
+                this.darkMode = localStorage.getItem('darkMode') === 'true' || false;
+                this.products = this.generateMockProducts();
+            }
+
+            generateMockProducts() {
+                const products = [
+                    new Product(
+                        1, 
+                        'Смартфон Xiaomi Redmi Note 12', 
+                        '8/256 ГБ, черный', 
+                        18990, 
+                        22490, 
+                        15, 
+                        MARKETPLACES.OZON.name, 
+                        4.7, 
+                        { days: '2-3', free: true }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1610945264803-c22b62d2a7b3?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'smartphones'
+                    ),
+                    new Product(
+                        2, 
+                        'Наушники Apple AirPods Pro 2', 
+                        'Белые, с шумоподавлением', 
+                        19990, 
+                        24990, 
+                        20, 
+                        MARKETPLACES.YANDEX.name, 
+                        4.9, 
+                        { days: '1-2', free: true }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1613047508038-ecb25a3d0f5f?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'headphones'
+                    ),
+                    new Product(
+                        3, 
+                        'Умные часы Samsung Galaxy Watch 6', 
+                        '44 мм, черные', 
+                        22490, 
+                        24990, 
+                        10, 
+                        MARKETPLACES.WILDBERRIES.name, 
+                        4.8, 
+                        { days: '1-2', free: false, cost: 299 }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1546868871-7041f2a55e12?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'watches'
+                    ),
+                    new Product(
+                        4, 
+                        'Ноутбук ASUS VivoBook 15', 
+                        '15.6", Intel Core i5, 8GB RAM', 
+                        49990, 
+                        56990, 
+                        12, 
+                        MARKETPLACES.ALI.name, 
+                        4.6, 
+                        { days: '7-14', free: true }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'laptops'
+                    ),
+                    new Product(
+                        5, 
+                        'Планшет Samsung Galaxy Tab S9', 
+                        '11", 256 ГБ, серый', 
+                        39990, 
+                        43490, 
+                        8, 
+                        MARKETPLACES.OZON.name, 
+                        4.7, 
+                        { days: '3-5', free: true }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1527698266440-12104e498b76?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'tablets'
+                    ),
+                    new Product(
+                        6, 
+                        'Мышь Logitech G Pro X Superlight', 
+                        'Беспроводная, для геймеров', 
+                        7990, 
+                        9490, 
+                        15, 
+                        MARKETPLACES.WILDBERRIES.name, 
+                        4.9, 
+                        { days: '1-2', free: false, cost: 199 }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1605773527852-c546a8584ea3?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'gaming'
+                    ),
+                    new Product(
+                        7, 
+                        'Колонка JBL Charge 5', 
+                        'Портативная, водонепроницаемая', 
+                        9990, 
+                        11990, 
+                        16, 
+                        MARKETPLACES.YANDEX.name, 
+                        4.8, 
+                        { days: '2-3', free: true }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1546435770-a3e426bf472b?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'headphones'
+                    ),
+                    new Product(
+                        8, 
+                        'Фотоаппарат Canon EOS R6', 
+                        '24.2 МП, беззеркальный', 
+                        149990, 
+                        169990, 
+                        11, 
+                        MARKETPLACES.ALI.name, 
+                        4.9, 
+                        { days: '14-21', free: false, cost: 1490 }, 
+                        true, 
+                        'https://images.unsplash.com/photo-1510127034890-ba27508e9f1c?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400&q=80', 
+                        'cameras'
+                    )
+                ];
+                
+                // Генерация случайных цен для маркетплейсов
+                products.forEach(product => {
+                    product.marketplacePrices = {};
+                    Object.values(MARKETPLACES).forEach(mp => {
+                        const variation = Math.random() * 0.15 - 0.075; // ±7.5%
+                        const price = Math.round(product.currentPrice * (1 + variation));
+                        product.marketplacePrices[mp.id] = price;
+                    });
+                });
+                
+                return products;
+            }
+
+            addFavorite(productId) {
+                if (!this.favorites.includes(productId)) {
+                    this.favorites.push(productId);
+                    this.saveState();
+                }
+            }
+
+            removeFavorite(productId) {
+                this.favorites = this.favorites.filter(id => id !== productId);
+                this.saveState();
+            }
+
+            addTracked(productId) {
+                if (!this.tracked.includes(productId)) {
+                    this.tracked.push(productId);
+                    this.saveState();
+                }
+            }
+
+            removeTracked(productId) {
+                this.tracked = this.tracked.filter(id => id !== productId);
+                this.saveState();
+            }
+
+            addSearchHistory(query) {
+                if (!this.searchHistory.includes(query)) {
+                    this.searchHistory.unshift(query);
+                    if (this.searchHistory.length > 10) {
+                        this.searchHistory.pop();
+                    }
+                    this.saveState();
+                }
+            }
+
+            clearSearchHistory() {
+                this.searchHistory = [];
+                this.saveState();
+            }
+            
+            toggleDarkMode() {
+                this.darkMode = !this.darkMode;
+                this.saveState();
+                return this.darkMode;
+            }
+
+            saveState() {
+                localStorage.setItem('favorites', JSON.stringify(this.favorites));
+                localStorage.setItem('tracked', JSON.stringify(this.tracked));
+                localStorage.setItem('searchHistory', JSON.stringify(this.searchHistory));
+                localStorage.setItem('darkMode', this.darkMode);
+            }
+        }
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            const appState = new AppState();
+            const priceCharts = {};
+            
+            // Применяем тему
+            if (appState.darkMode) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeSwitch').checked = true;
+            }
+            
+            // Инициализация страниц
+            function initPages() {
+                // Навигация
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const pageId = this.dataset.page;
+                        showPage(pageId);
+                        
+                        // Обновление активной кнопки
+                        document.querySelectorAll('.nav-btn').forEach(b => {
+                            b.classList.remove('text-primary');
+                            b.classList.add('text-gray-500', 'dark:text-gray-400');
+                        });
+                        this.classList.remove('text-gray-500', 'dark:text-gray-400');
+                        this.classList.add('text-primary');
+                    });
+                });
+                
+                // Переключение темы
+                document.getElementById('themeSwitch').addEventListener('change', function() {
+                    const darkMode = appState.toggleDarkMode();
+                    if (darkMode) {
+                        document.documentElement.classList.add('dark');
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                    }
+                });
+            }
+            
+            function showPage(pageId) {
+                document.querySelectorAll('.page').forEach(page => {
+                    if (page.classList.contains('active')) {
+                        page.classList.remove('active');
+                        page.classList.add('slide-out');
+                        setTimeout(() => {
+                            page.classList.remove('slide-out');
+                        }, 500);
+                    }
+                });
+                
+                const newPage = document.getElementById(pageId);
+                newPage.classList.add('slide-in');
+                setTimeout(() => {
+                    newPage.classList.remove('slide-in');
+                    newPage.classList.add('active');
+                }, 10);
+                
+                // При необходимости загружаем данные для страницы
+                if (pageId === 'favoritesPage') {
+                    renderFavorites();
+                } else if (pageId === 'analyticsPage') {
+                    renderAnalytics();
+                } else if (pageId === 'profilePage') {
+                    renderProfile();
+                }
+            }
+            
+            // Инициализация UI
+            function initUI() {
+                renderMarketplaces();
+                renderCategories();
+                renderBestOffers();
+                renderRecommendations();
+                initSearchSuggestions();
+                initFilters();
+                initEventListeners();
+                initPriceCharts();
+                initScrollToTop();
+            }
+            
+            function renderMarketplaces() {
+                const container = document.getElementById('marketplacesContainer');
+                container.innerHTML = '';
+                
+                Object.values(MARKETPLACES).forEach(marketplace => {
+                    const marketplaceEl = document.createElement('div');
+                    marketplaceEl.className = 'flex flex-col items-center min-w-[70px] cursor-pointer';
+                    marketplaceEl.innerHTML = `
+                        <div class="w-12 h-12 rounded-full ${marketplace.color} flex items-center justify-center mb-1 shadow-sm">
+                            <i class="${marketplace.icon} text-xl ${marketplace.logoColor}"></i>
+                        </div>
+                        <span class="text-xs whitespace-nowrap overflow-hidden text-overflow-ellipsis dark:text-gray-300">${marketplace.name}</span>
+                    `;
+                    container.appendChild(marketplaceEl);
+                });
+            }
+            
+            function renderCategories() {
+                const container = document.getElementById('categoriesContainer');
+                container.innerHTML = '';
+                
+                CATEGORIES.forEach(category => {
+                    const categoryEl = document.createElement('div');
+                    categoryEl.className = 'flex flex-col items-center cursor-pointer';
+                    categoryEl.innerHTML = `
+                        <div class="w-16 h-16 rounded-lg ${category.color} flex items-center justify-center mb-1 overflow-hidden shadow-sm">
+                            <i class="${category.icon} text-xl text-white"></i>
+                        </div>
+                        <span class="text-xs whitespace-nowrap overflow-hidden text-overflow-ellipsis dark:text-gray-300">${category.name}</span>
+                    `;
+                    container.appendChild(categoryEl);
+                });
+            }
+            
+            function renderBestOffers() {
+                const container = document.getElementById('bestOffersContainer');
+                container.innerHTML = '';
+                
+                // Первые 3 продукта как лучшие предложения
+                appState.products.slice(0, 3).forEach(product => {
+                    const isFavorite = appState.favorites.includes(product.id);
+                    const isTracked = appState.tracked.includes(product.id);
+                    const priceChange = product.getPriceChangePercentage();
+                    
+                    const productEl = document.createElement('div');
+                    productEl.className = 'bg-white dark:bg-dark-800 rounded-xl shadow-md overflow-hidden card-hover';
+                    productEl.dataset.productId = product.id;
+                    productEl.innerHTML = `
+                        <div class="relative">
+                            <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-48 object-cover">
+                            <button class="favorite-btn absolute top-2 right-2 w-8 h-8 flex items-center justify-center bg-white/80 dark:bg-gray-800/80 rounded-full shadow-sm cursor-pointer hover:bg-white dark:hover:bg-gray-700 transition-colors ${isFavorite ? 'active' : ''}">
+                                <i class="${isFavorite ? 'ri-heart-fill text-red-500' : 'ri-heart-line text-gray-600 dark:text-gray-300'}"></i>
+                            </button>
+                            ${product.discount > 0 ? `<div class="absolute bottom-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">-${product.discount}%</div>` : ''}
+                            ${priceChange < 0 ? `<div class="absolute bottom-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">↓ ${Math.abs(priceChange)}%</div>` : ''}
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h3 class="font-semibold dark:text-gray-200">${product.name}</h3>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">${product.description}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-end justify-between">
+                                <div>
+                                    <div class="flex items-center">
+                                        <span class="text-lg font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
+                                        ${product.discount > 0 ? `<span class="text-sm text-gray-400 dark:text-gray-500 line-through ml-2">${product.originalPrice.toLocaleString('ru-RU')} ₽</span>` : ''}
+                                    </div>
+                                    <div class="flex flex-col gap-1 mt-1">
+                                        <div class="flex items-center text-xs text-gray-500 dark:text-gray-400">
+                                            <i class="ri-store-2-line ri-sm mr-1"></i>
+                                            <span>${product.marketplace}</span>
+                                            <div class="flex items-center ml-2">
+                                                <i class="ri-star-fill text-yellow-400 ri-xs"></i>
+                                                <span class="ml-0.5">${product.rating}</span>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center text-xs text-gray-500 dark:text-gray-400">
+                                            <i class="ri-truck-line ri-sm mr-1"></i>
+                                            <span>Доставка: ${product.delivery.days} ${product.delivery.free ? 'бесплатно' : `+ ${product.delivery.cost} ₽`}</span>
+                                        </div>
+                                        <div class="text-xs ${product.inStock ? 'text-green-500' : 'text-red-500'}">
+                                            <i class="ri-checkbox-circle-line ri-sm mr-1"></i>
+                                            <span>${product.inStock ? 'В наличии' : 'Нет в наличии'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <button class="bg-primary text-white px-4 py-2 rounded-button text-sm font-medium flex items-center justify-center hover:bg-primary/90 transition-colors cursor-pointer">
+                                        <i class="ri-shopping-cart-line mr-1"></i>
+                                        Купить
+                                    </button>
+                                    <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                                        <button class="flex items-center hover:text-primary dark:hover:text-purple-300 transition-colors cursor-pointer">
+                                            <i class="ri-store-2-line ri-sm mr-1"></i>
+                                            Все предложения
+                                        </button>
+                                        <button class="track-btn flex items-center hover:text-primary dark:hover:text-purple-300 transition-colors cursor-pointer ${isTracked ? 'active text-blue-500' : ''}">
+                                            <i class="ri-price-tag-3-line ri-sm mr-1"></i>
+                                            Следить
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 price-chart bg-gray-50 dark:bg-gray-700 rounded p-2">
+                                <div class="flex justify-between items-center">
+                                    <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">Динамика цены</div>
+                                    <div class="text-xs ${priceChange < 0 ? 'text-green-500' : 'text-red-500'}">
+                                        ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
+                                    </div>
+                                </div>
+                                <canvas id="priceChart${product.id}" width="300" height="80"></canvas>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(productEl);
+                });
+            }
+            
+            function renderRecommendations() {
+                const container = document.getElementById('recommendationsContainer');
+                container.innerHTML = '';
+                
+                // Последние 4 продукта как рекомендации
+                appState.products.slice(-4).forEach(product => {
+                    const isFavorite = appState.favorites.includes(product.id);
+                    const priceChange = product.getPriceChangePercentage();
+                    
+                    const productEl = document.createElement('div');
+                    productEl.className = 'bg-white dark:bg-dark-800 rounded-lg shadow-sm overflow-hidden card-hover cursor-pointer';
+                    productEl.dataset.productId = product.id;
+                    productEl.innerHTML = `
+                        <div class="relative">
+                            <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-28 object-cover">
+                            <button class="favorite-btn absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-white/80 dark:bg-gray-800/80 rounded-full shadow-sm cursor-pointer ${isFavorite ? 'active' : ''}">
+                                <i class="${isFavorite ? 'ri-heart-fill text-red-500 ri-sm' : 'ri-heart-line text-gray-600 dark:text-gray-300 ri-sm'}"></i>
+                            </button>
+                            ${product.discount > 0 ? `<div class="absolute bottom-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">-${product.discount}%</div>` : ''}
+                            ${priceChange < 0 ? `<div class="absolute bottom-1 right-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">↓ ${Math.abs(priceChange)}%</div>` : ''}
+                        </div>
+                        <div class="p-2">
+                            <h3 class="text-sm font-medium truncate dark:text-gray-200">${product.name}</h3>
+                            <div class="flex items-center justify-between mt-1">
+                                <span class="text-sm font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
+                                ${product.discount > 0 ? `<span class="text-xs text-gray-400 dark:text-gray-500 line-through">${product.originalPrice.toLocaleString('ru-RU')} ₽</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(productEl);
+                });
+            }
+            
+            function renderFavorites() {
+                const container = document.getElementById('favoritesContainer');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (appState.favorites.length === 0) {
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center justify-center py-10">
+                            <i class="ri-heart-line text-4xl text-gray-300 dark:text-gray-600 mb-3"></i>
+                            <h3 class="text-lg font-medium mb-1 dark:text-gray-300">Нет избранных товаров</h3>
+                            <p class="text-gray-500 dark:text-gray-500 text-sm text-center">Добавляйте товары в избранное, чтобы вернуться к ним позже</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                appState.products.filter(p => appState.favorites.includes(p.id)).forEach(product => {
+                    const isTracked = appState.tracked.includes(product.id);
+                    const priceChange = product.getPriceChangePercentage();
+                    
+                    const productEl = document.createElement('div');
+                    productEl.className = 'bg-white dark:bg-dark-800 rounded-xl shadow-md overflow-hidden card-hover';
+                    productEl.dataset.productId = product.id;
+                    productEl.innerHTML = `
+                        <div class="flex">
+                            <div class="w-24 h-24 flex-shrink-0">
+                                <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-full object-cover">
+                            </div>
+                            <div class="p-4 flex-1">
+                                <div class="flex justify-between">
+                                    <h3 class="font-semibold dark:text-gray-200">${product.name}</h3>
+                                    <button class="favorite-btn text-gray-500 hover:text-red-500 transition-colors">
+                                        <i class="ri-heart-fill text-red-500"></i>
+                                    </button>
+                                </div>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">${product.description}</p>
+                                <div class="flex items-center justify-between mt-2">
+                                    <span class="text-lg font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
+                                    <div class="text-xs ${priceChange < 0 ? 'text-green-500' : 'text-red-500'}">
+                                        ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
+                                    </div>
+                                </div>
+                                <div class="flex justify-between mt-3">
+                                    <button class="bg-primary text-white text-xs px-3 py-2 rounded-button font-medium cursor-pointer hover:bg-primary/90 transition-colors">
+                                        Купить
+                                    </button>
+                                    <button class="track-btn flex items-center text-xs px-3 py-2 rounded-button border border-gray-300 dark:border-gray-600 hover:border-primary dark:hover:border-purple-300 transition-colors ${isTracked ? 'text-blue-500 border-blue-300 dark:border-blue-500' : ''}">
+                                        <i class="ri-price-tag-3-line ri-sm mr-1"></i>
+                                        ${isTracked ? 'Отслеживается' : 'Следить'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(productEl);
+                });
+            }
+            
+            function renderAnalytics() {
+                const container = document.getElementById('analyticsContainer');
+                if (!container) return;
+                
+                // Отслеживаемые товары
+                const trackedContainer = document.getElementById('trackedProductsContainer');
+                trackedContainer.innerHTML = '';
+                
+                if (appState.tracked.length === 0) {
+                    trackedContainer.innerHTML = `
+                        <div class="text-center py-4 text-gray-500 dark:text-gray-400">
+                            <i class="ri-line-chart-line text-2xl mb-2"></i>
+                            <p>Вы еще не отслеживаете цены на товары</p>
+                        </div>
+                    `;
+                } else {
+                    appState.products.filter(p => appState.tracked.includes(p.id)).forEach(product => {
+                        const priceChange = product.getPriceChangePercentage();
+                        
+                        const productEl = document.createElement('div');
+                        productEl.className = 'flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700';
+                        productEl.innerHTML = `
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center mr-2">
+                                    <img src="${product.imageUrl}" alt="${product.name}" class="w-8 h-8 object-contain">
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium dark:text-gray-200">${product.name}</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">${product.description}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
+                                <div class="text-xs ${priceChange < 0 ? 'text-green-500' : 'text-red-500'}">
+                                    ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
+                                </div>
+                            </div>
+                        `;
+                        trackedContainer.appendChild(productEl);
+                    });
+                }
+                
+                // График истории цен
+                renderPriceHistoryChart();
+                
+                // Сравнение цен
+                renderPriceComparison();
+            }
+            
+            function renderPriceComparison() {
+                const container = document.getElementById('priceComparisonContainer');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                // Возьмем первый отслеживаемый товар для примера
+                if (appState.tracked.length === 0) return;
+                
+                const product = appState.products.find(p => p.id === appState.tracked[0]);
+                if (!product) return;
+                
+                // Найдем минимальную и максимальную цену
+                const prices = Object.values(product.marketplacePrices);
+                const minPrice = Math.min(...prices);
+                const maxPrice = Math.max(...prices);
+                const range = maxPrice - minPrice;
+                
+                Object.entries(MARKETPLACES).forEach(([key, marketplace]) => {
+                    const price = product.marketplacePrices[marketplace.id];
+                    const percentage = ((price - minPrice) / range) * 100;
+                    
+                    const comparisonEl = document.createElement('div');
+                    comparisonEl.className = 'bg-gray-50 dark:bg-gray-700 rounded-lg p-3';
+                    comparisonEl.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 rounded-full ${marketplace.color} flex items-center justify-center mr-2">
+                                    <i class="${marketplace.icon} ${marketplace.logoColor}"></i>
+                                </div>
+                                <span class="font-medium dark:text-gray-200">${marketplace.name}</span>
+                            </div>
+                            <span class="font-bold ${price === minPrice ? 'text-green-500' : ''} dark:text-gray-200">${price.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                        <div class="price-comparison-bar">
+                            <div class="h-full bg-primary" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <span>${minPrice.toLocaleString('ru-RU')} ₽</span>
+                            <span>${maxPrice.toLocaleString('ru-RU')} ₽</span>
+                        </div>
+                    `;
+                    container.appendChild(comparisonEl);
+                });
+            }
+            
+            function renderProfile() {
+                const container = document.getElementById('searchHistoryContainer');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (appState.searchHistory.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm py-2">История поиска пуста</p>';
+                } else {
+                    appState.searchHistory.forEach(query => {
+                        const historyItem = document.createElement('div');
+                        historyItem.className = 'flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700';
+                        historyItem.innerHTML = `
+                            <span class="dark:text-gray-300">${query}</span>
+                            <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="ri-close-line"></i>
+                            </button>
+                        `;
+                        container.appendChild(historyItem);
+                    });
+                }
+            }
+            
+            function initSearchSuggestions() {
+                const recentContainer = document.getElementById('recentSearchesContainer');
+                const popularContainer = document.getElementById('popularSearchesContainer');
+                
+                // Недавние запросы
+                recentContainer.innerHTML = '';
+                appState.searchHistory.slice(0, 5).forEach(query => {
+                    const btn = document.createElement('button');
+                    btn.className = 'flex items-center w-full px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-sm cursor-pointer dark:text-gray-300';
+                    btn.innerHTML = `
+                        <i class="ri-history-line mr-2 text-gray-400"></i>
+                        <span>${query}</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        document.getElementById('searchInput').value = query;
+                        appState.addSearchHistory(query);
+                        hideSearchSuggestions();
+                        performSearch(query);
+                    });
+                    recentContainer.appendChild(btn);
+                });
+                
+                // Популярные запросы
+                const popularSearches = [
+                    'iPhone 15 Pro Max',
+                    'Samsung Galaxy S24',
+                    'AirPods Pro 2',
+                    'PlayStation 5',
+                    'MacBook Pro M3',
+                    'Xbox Series X'
+                ];
+                
+                popularContainer.innerHTML = '';
+                popularSearches.forEach(query => {
+                    const btn = document.createElement('button');
+                    btn.className = 'flex items-center w-full px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-sm cursor-pointer dark:text-gray-300';
+                    btn.innerHTML = `
+                        <i class="ri-fire-line mr-2 text-orange-500"></i>
+                        <span>${query}</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        document.getElementById('searchInput').value = query;
+                        appState.addSearchHistory(query);
+                        hideSearchSuggestions();
+                        performSearch(query);
+                    });
+                    popularContainer.appendChild(btn);
+                });
+            }
+            
+            function initFilters() {
+                const marketplacesContainer = document.getElementById('marketplacesFilter');
+                const sortOptionsContainer = document.getElementById('sortOptions');
+                
+                // Маркетплейсы
+                marketplacesContainer.innerHTML = '';
+                Object.values(MARKETPLACES).forEach(mp => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center cursor-pointer dark:text-gray-300';
+                    label.innerHTML = `
+                        <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" value="${mp.id}" checked>
+                        <span class="ml-2">${mp.name}</span>
+                    `;
+                    marketplacesContainer.appendChild(label);
+                });
+                
+                // Сортировка
+                const sortOptions = [
+                    { value: 'popularity', label: 'По популярности' },
+                    { value: 'priceAsc', label: 'Сначала дешевле' },
+                    { value: 'priceDesc', label: 'Сначала дороже' },
+                    { value: 'discount', label: 'По размеру скидки' }
+                ];
+                
+                sortOptionsContainer.innerHTML = '';
+                sortOptions.forEach(option => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center cursor-pointer dark:text-gray-300';
+                    label.innerHTML = `
+                        <input type="radio" name="sort" class="w-5 h-5 text-primary focus:ring-primary" value="${option.value}" ${option.value === 'popularity' ? 'checked' : ''}>
+                        <span class="ml-2">${option.label}</span>
+                    `;
+                    sortOptionsContainer.appendChild(label);
+                });
+            }
+            
+            function initEventListeners() {
+                // Поиск
+                const searchInput = document.getElementById('searchInput');
+                const searchClear = document.getElementById('searchClear');
+                const searchFilter = document.getElementById('searchFilter');
+                const closeFilters = document.getElementById('closeFilters');
+                const applyFilters = document.getElementById('applyFilters');
+                const clearHistory = document.getElementById('clearHistory');
+                const clearAllHistory = document.getElementById('clearAllHistory');
+                
+                // Показать/скрыть кнопку очистки поиска
+                searchInput.addEventListener('input', function() {
+                    searchClear.classList.toggle('hidden', !this.value);
+                    if (this.value) {
+                        showSearchSuggestions();
+                    } else {
+                        hideSearchSuggestions();
+                    }
+                });
+                
+                // Очистка поля поиска
+                searchClear.addEventListener('click', function() {
+                    searchInput.value = '';
+                    searchClear.classList.add('hidden');
+                    hideSearchSuggestions();
+                });
+                
+                // Открытие поисковых подсказок при фокусе
+                searchInput.addEventListener('focus', function() {
+                    if (this.value || appState.searchHistory.length) {
+                        showSearchSuggestions();
+                    }
+                });
+                
+                // Закрытие поисковых подсказок при клике вне
+                document.addEventListener('click', function(e) {
+                    if (!searchInput.contains(e.target) && !document.getElementById('searchSuggestions').contains(e.target)) {
+                        hideSearchSuggestions();
+                    }
+                });
+                
+                // Открытие фильтров
+                searchFilter.addEventListener('click', function() {
+                    document.getElementById('searchFilters').classList.remove('hidden');
+                    document.body.style.overflow = 'hidden';
+                });
+                
+                // Закрытие фильтров
+                closeFilters.addEventListener('click', function() {
+                    document.getElementById('searchFilters').classList.add('hidden');
+                    document.body.style.overflow = '';
+                });
+                
+                // Применение фильтров
+                applyFilters.addEventListener('click', function() {
+                    document.getElementById('searchFilters').classList.add('hidden');
+                    document.body.style.overflow = '';
+                    showNotification('Фильтры применены');
+                });
+                
+                // Очистка истории поиска
+                clearHistory.addEventListener('click', function() {
+                    appState.searchHistory = [];
+                    appState.saveState();
+                    initSearchSuggestions();
+                    showNotification('История поиска очищена');
+                });
+                
+                clearAllHistory.addEventListener('click', function() {
+                    appState.clearSearchHistory();
+                    renderProfile();
+                    showNotification('Вся история очищена');
+                });
+                
+                // Обработка избранного
+                document.addEventListener('click', function(e) {
+                    if (e.target.closest('.favorite-btn')) {
+                        const btn = e.target.closest('.favorite-btn');
+                        const productId = parseInt(btn.closest('[data-product-id]').dataset.productId);
+                        
+                        if (appState.favorites.includes(productId)) {
+                            appState.removeFavorite(productId);
+                            showNotification('Товар удален из избранного');
+                        } else {
+                            appState.addFavorite(productId);
+                            showNotification('Товар добавлен в избранное');
+                        }
+                        
+                        // Обновляем UI
+                        const heartIcon = btn.querySelector('i');
+                        if (heartIcon.classList.contains('ri-heart-fill')) {
+                            heartIcon.classList.remove('ri-heart-fill', 'text-red-500');
+                            heartIcon.classList.add('ri-heart-line', 'text-gray-600', 'dark:text-gray-300');
+                        } else {
+                            heartIcon.classList.remove('ri-heart-line', 'text-gray-600', 'dark:text-gray-300');
+                            heartIcon.classList.add('ri-heart-fill', 'text-red-500');
+                        }
+                        
+                        // Если на странице избранного, обновляем список
+                        if (document.getElementById('favoritesPage').classList.contains('active')) {
+                            renderFavorites();
+                        }
+                    }
+                });
+                
+                // Обработка отслеживания цен
+                document.addEventListener('click', function(e) {
+                    if (e.target.closest('.track-btn')) {
+                        const btn = e.target.closest('.track-btn');
+                        const productId = parseInt(btn.closest('[data-product-id]').dataset.productId);
+                        
+                        if (appState.tracked.includes(productId)) {
+                            appState.removeTracked(productId);
+                            showNotification('Отслеживание цены отменено');
+                            btn.classList.remove('text-blue-500', 'border-blue-300', 'dark:border-blue-500');
+                        } else {
+                            appState.addTracked(productId);
+                            showNotification('Теперь вы отслеживаете цену товара');
+                            btn.classList.add('text-blue-500', 'border-blue-300', 'dark:border-blue-500');
+                        }
+                        
+                        // Если на странице аналитики, обновляем данные
+                        if (document.getElementById('analyticsPage').classList.contains('active')) {
+                            renderAnalytics();
+                        }
+                    }
+                });
+                
+                // Просмотр всех предложений/рекомендаций
+                document.getElementById('viewAllOffers').addEventListener('click', function() {
+                    showNotification('Показаны все предложения');
+                });
+                
+                document.getElementById('viewAllRecommendations').addEventListener('click', function() {
+                    showNotification('Показаны все рекомендации');
+                });
+                
+                // Уведомления
+                document.querySelector('.notification-btn').addEventListener('click', function() {
+                    showNotification('Новых уведомлений нет');
+                });
+                
+                // Избранное в хедере
+                document.querySelector('.favorites-btn').addEventListener('click', function() {
+                    showPage('favoritesPage');
+                    
+                    // Обновление активной кнопки
+                    document.querySelectorAll('.nav-btn').forEach(b => {
+                        b.classList.remove('text-primary');
+                        b.classList.add('text-gray-500', 'dark:text-gray-400');
+                    });
+                    document.querySelector('.nav-btn[data-page="favoritesPage"]').classList.add('text-primary');
+                });
+                
+                // Сравнение в хедере
+                document.querySelector('.compare-btn').addEventListener('click', function() {
+                    showPage('comparePage');
+                    
+                    // Обновление активной кнопки
+                    document.querySelectorAll('.nav-btn').forEach(b => {
+                        b.classList.remove('text-primary');
+                        b.classList.add('text-gray-500', 'dark:text-gray-400');
+                    });
+                    document.querySelector('.nav-btn[data-page="comparePage"]').classList.add('text-primary');
+                });
+                
+                // Переключение темы в хедере
+                document.querySelector('.theme-toggle').addEventListener('click', function() {
+                    const darkMode = appState.toggleDarkMode();
+                    if (darkMode) {
+                        document.documentElement.classList.add('dark');
+                        this.innerHTML = '<i class="ri-sun-line ri-lg"></i>';
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                        this.innerHTML = '<i class="ri-moon-line ri-lg"></i>';
+                    }
+                });
+            }
+            
+            function initPriceCharts() {
+                appState.products.forEach(product => {
+                    const chartElement = document.getElementById(`priceChart${product.id}`);
+                    if (!chartElement) return;
+                    
+                    const chart = echarts.init(chartElement);
+                    
+                    const option = {
+                        grid: {
+                            top: 5,
+                            right: 5,
+                            bottom: 5,
+                            left: 5,
+                            containLabel: false
+                        },
+                        xAxis: {
+                            type: 'category',
+                            data: product.priceHistory.map(p => p.month),
+                            show: false
+                        },
+                        yAxis: {
+                            type: 'value',
+                            show: false
+                        },
+                        series: [{
+                            data: product.priceHistory.map(p => p.price),
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'none',
+                            lineStyle: {
+                                color: '#8e44ad',
+                                width: 2
+                            },
+                            areaStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0,
+                                    y: 0,
+                                    x2: 0,
+                                    y2: 1,
+                                    colorStops: [{
+                                        offset: 0,
+                                        color: 'rgba(142, 68, 173, 0.3)'
+                                    }, {
+                                        offset: 1,
+                                        color: 'rgba(142, 68, 173, 0.05)'
+                                    }]
+                                }
+                            }
+                        }]
+                    };
+                    
+                    chart.setOption(option);
+                    priceCharts[product.id] = chart;
+                    
+                    // Обработка изменения размера окна
+                    window.addEventListener('resize', function() {
+                        chart.resize();
+                    });
+                });
+            }
+            
+            function renderPriceHistoryChart() {
+                const chartElement = document.getElementById('priceHistoryChart');
+                if (!chartElement) return;
+                
+                const chart = echarts.init(chartElement);
+                
+                // Собираем данные для графика
+                const trackedProducts = appState.products.filter(p => appState.tracked.includes(p.id));
+                if (trackedProducts.length === 0) return;
+                
+                const months = trackedProducts[0].priceHistory.map(p => p.month);
+                const series = trackedProducts.map(product => {
+                    return {
+                        name: product.name,
+                        type: 'line',
+                        data: product.priceHistory.map(p => p.price),
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        lineStyle: {
+                            width: 2
+                        }
+                    };
+                });
+                
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        formatter: function(params) {
+                            let result = params[0].name + '<br/>';
+                            params.forEach(param => {
+                                result += `<span style="display:inline-block;margin-right:5px;border-radius:10px;width:9px;height:9px;background-color:${param.color}"></span>`;
+                                result += param.seriesName + ': ' + param.value.toLocaleString('ru-RU') + ' ₽<br/>';
+                            });
+                            return result;
+                        }
+                    },
+                    legend: {
+                        data: trackedProducts.map(p => p.name),
+                        bottom: 0,
+                        textStyle: {
+                            color: '#6b7280'
+                        }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '15%',
+                        top: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: months,
+                        axisLine: {
+                            lineStyle: {
+                                color: '#9ca3af'
+                            }
+                        },
+                        axisLabel: {
+                            color: '#6b7280'
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: {
+                            lineStyle: {
+                                color: '#9ca3af'
+                            }
+                        },
+                        axisLabel: {
+                            formatter: '{value} ₽',
+                            color: '#6b7280'
+                        }
+                    },
+                    series: series
+                };
+                
+                chart.setOption(option);
+                
+                // Обработка изменения размера окна
+                window.addEventListener('resize', function() {
+                    chart.resize();
+                });
+            }
+            
+            function initScrollToTop() {
+                const scrollToTopButton = document.getElementById('scrollToTop');
+                
+                window.addEventListener('scroll', function() {
+                    if (window.pageYOffset > 300) {
+                        scrollToTopButton.classList.remove('opacity-0');
+                    } else {
+                        scrollToTopButton.classList.add('opacity-0');
+                    }
+                });
+                
+                scrollToTopButton.addEventListener('click', function() {
+                    window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    });
+                });
+            }
+            
+            function performSearch(query) {
+                if (!query.trim()) return;
+                
+                appState.addSearchHistory(query);
+                showNotification(`Поиск по запросу: ${query}`);
+                
+                setTimeout(() => {
+                    hideSearchSuggestions();
+                }, 500);
+            }
+            
+            function showSearchSuggestions() {
+                document.getElementById('searchSuggestions').classList.remove('hidden');
+            }
+            
+            function hideSearchSuggestions() {
+                document.getElementById('searchSuggestions').classList.add('hidden');
+            }
+            
+            function showNotification(message) {
+                let notification = document.querySelector('.notification');
+                if (notification) {
+                    notification.textContent = message;
+                    clearTimeout(notification.dataset.timeout);
+                } else {
+                    notification = document.createElement('div');
+                    notification.className = 'notification fixed top-16 left-1/2 transform -translate-x-1/2 bg-gray-800 dark:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm z-50 transition-opacity duration-300 shadow-lg';
+                    notification.textContent = message;
+                    document.body.appendChild(notification);
+                }
+                
+                // Устанавливаем таймер для скрытия уведомления
+                const timeout = setTimeout(() => {
+                    notification.classList.add('opacity-0');
+                    setTimeout(() => {
+                        notification.remove();
+                    }, 300);
+                }, 2000);
+                notification.dataset.timeout = timeout;
+            }
+            
+            // Инициализация приложения
+            initPages();
+            initUI();
+        });
+    </script>
+</body>
+</html>
