@@ -22,6 +22,12 @@
             throw new TypeError('A valid ISO currency code is required');
         }
 
+        const hasExpectedDestination = expected.deliveryCountry !== undefined || expected.deliveryPostalCode !== undefined;
+        if (hasExpectedDestination && (typeof expected.deliveryCountry !== 'string' || !/^[A-Z]{2}$/.test(expected.deliveryCountry) ||
+            typeof expected.deliveryPostalCode !== 'string' || expected.deliveryPostalCode.trim().length < 2 || expected.deliveryPostalCode.trim().length > 16)) {
+            throw new TypeError('A valid delivery country and postal code must be supplied together');
+        }
+
         const ranked = [];
         const excluded = [];
 
@@ -33,6 +39,16 @@
             }
             if (offer.productKey !== expected.productKey) {
                 reject('different_product_or_variant');
+                return;
+            }
+            const offerHasDestination = offer.deliveryCountry !== undefined || offer.deliveryPostalCode !== undefined;
+            if (offerHasDestination && !hasExpectedDestination) {
+                reject('destination_context_required');
+                return;
+            }
+            if (hasExpectedDestination && (offer.deliveryCountry !== expected.deliveryCountry ||
+                typeof offer.deliveryPostalCode !== 'string' || offer.deliveryPostalCode.trim().toUpperCase() !== expected.deliveryPostalCode.trim().toUpperCase())) {
+                reject('different_delivery_destination');
                 return;
             }
             if (offer.currency !== expected.currency) {
