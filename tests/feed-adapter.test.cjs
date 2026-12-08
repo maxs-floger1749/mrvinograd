@@ -10,7 +10,7 @@ const valid = {
   currency: 'EUR', price: '199.90', shippingCost: '4.99', inStock: true,
   sellerId: 'seller-7', sellerRating: 4.7, productQualityScore: 92,
   warranty: '24 months', returnsPolicy: '30 days', offerUrl: 'https://shop.example/offers/1',
-  sourceTermsReviewed: true, termsUrl: 'https://shop.example/terms', termsReviewedAt: '2026-12-09T09:00:00Z'
+  sourceTermsReviewed: true, termsUrl: 'https://shop.example/terms', termsReviewedAt: '2026-12-09T09:00:00Z',\n  deliveryCountry: 'NL', deliveryPostalCode: '1012 JS'
 };
 
 test('normalizes feed provenance, full cost, and distinct seller/product scores', () => {
@@ -21,7 +21,7 @@ test('normalizes feed provenance, full cost, and distinct seller/product scores'
   assert.equal(offer.productQualityScore, 92);
   assert.equal(offer.sourceTermsReviewed, true);
   assert.equal(offer.termsUrl, 'https://shop.example/terms');
-  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');
+  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');\n  assert.equal(offer.deliveryCountry, 'NL');\n  assert.equal(offer.deliveryPostalCode, '1012 JS');
   assert.equal(Object.isFrozen(offer), true);
 });
 
@@ -46,7 +46,7 @@ test('blocks unreviewed sources from ranking and maps fields without conflating 
   assert.equal(comparable.qualityScore, 92);
   assert.equal(comparable.sellerRating, 4.7);
   assert.equal(comparable.termsReviewedAt, normalized.termsReviewedAt);
-  const result = rankComparableOffers([comparable], { productKey: normalized.productKey, currency: 'EUR' });
+  const result = rankComparableOffers([comparable], { productKey: normalized.productKey, currency: 'EUR', deliveryCountry: 'NL', deliveryPostalCode: '1012 JS' });
   assert.equal(result.ranked.length, 1);
   assert.equal(result.ranked[0].totalCost, normalized.totalCost);
   const unreviewed = normalizeFeedOffer({ ...valid, sourceTermsReviewed: false }, identity);
@@ -78,4 +78,13 @@ test('requires a URL and timestamp for the source terms review record', () => {
   assert.throws(() => normalizeFeedOffer(missingTimestamp, identity), /termsReviewedAt/);
   assert.throws(() => normalizeFeedOffer({ ...valid, termsUrl: 'javascript:alert(1)' }, identity), /HTTP\(S\)/);
   assert.throws(() => normalizeFeedOffer({ ...valid, termsReviewedAt: 'last week' }, identity), /ISO 8601/);
+});
+
+test('requires a delivery country and postal code and preserves destination context', () => {
+  const noCountry = { ...valid }; delete noCountry.deliveryCountry;
+  const noPostal = { ...valid }; delete noPostal.deliveryPostalCode;
+  assert.throws(() => normalizeFeedOffer(noCountry, identity), /deliveryCountry/);
+  assert.throws(() => normalizeFeedOffer(noPostal, identity), /deliveryPostalCode/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, deliveryCountry: 'NLD' }, identity), /alpha-2/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, deliveryPostalCode: ' ' }, identity), /2 to 16/);
 });
