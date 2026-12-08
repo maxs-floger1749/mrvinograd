@@ -57,7 +57,7 @@
             }
             const price = finiteNonNegative(offer.price);
             const shipping = finiteNonNegative(offer.shippingCost);
-            if (price === null || shipping === null) {
+            if (price === null || shipping === null || !Number.isFinite(price + shipping)) {
                 reject('unknown_or_invalid_total_cost');
                 return;
             }
