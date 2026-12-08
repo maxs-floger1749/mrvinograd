@@ -25,7 +25,9 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('A feed offer object is required');
     for (const field of REQUIRED) if (raw[field] === undefined || raw[field] === null) throw new TypeError('Missing required feed field: ' + field);
     if (typeof raw.sourceId !== 'string' || !raw.sourceId.trim()) throw new TypeError('sourceId must be a non-empty string');
-    const sourceUrl = httpUrl(raw.sourceUrl, 'sourceUrl');\n    const termsUrl = httpUrl(raw.termsUrl, 'termsUrl');\n    const termsReviewedAt = isoDate(raw.termsReviewedAt);
+    const sourceUrl = httpUrl(raw.sourceUrl, 'sourceUrl');
+    const termsUrl = httpUrl(raw.termsUrl, 'termsUrl');
+    const termsReviewedAt = isoDate(raw.termsReviewedAt);
     if (!/^[A-Z]{3}$/.test(raw.currency)) throw new TypeError('currency must be an ISO 4217 code');
     if (typeof raw.inStock !== 'boolean') throw new TypeError('inStock must be an explicit boolean');
     if (typeof raw.sourceTermsReviewed !== 'boolean') throw new TypeError('sourceTermsReviewed must be an explicit boolean');
