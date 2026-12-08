@@ -10,7 +10,7 @@ const valid = {
   currency: 'EUR', price: '199.90', shippingCost: '4.99', inStock: true,
   sellerId: 'seller-7', sellerRating: 4.7, productQualityScore: 92,
   warranty: '24 months', returnsPolicy: '30 days', offerUrl: 'https://shop.example/offers/1',
-  sourceTermsReviewed: true
+  sourceTermsReviewed: true, termsUrl: 'https://shop.example/terms', termsReviewedAt: '2026-12-09T09:00:00Z'
 };
 
 test('normalizes feed provenance, full cost, and distinct seller/product scores', () => {
@@ -19,7 +19,7 @@ test('normalizes feed provenance, full cost, and distinct seller/product scores'
   assert.equal(offer.currency, 'EUR');
   assert.equal(offer.sellerRating, 4.7);
   assert.equal(offer.productQualityScore, 92);
-  assert.equal(offer.sourceTermsReviewed, true);
+  assert.equal(offer.sourceTermsReviewed, true);\n  assert.equal(offer.termsUrl, 'https://shop.example/terms');\n  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');
   assert.equal(Object.isFrozen(offer), true);
 });
 
@@ -42,7 +42,7 @@ test('blocks unreviewed sources from ranking and maps fields without conflating 
   const normalized = normalizeFeedOffer(valid, identity);
   const comparable = toComparableOffer(normalized, { now: Date.parse(valid.fetchedAt) + 60 * 1000 });
   assert.equal(comparable.qualityScore, 92);
-  assert.equal(comparable.sellerRating, 4.7);
+  assert.equal(comparable.sellerRating, 4.7);\n  assert.equal(comparable.termsReviewedAt, normalized.termsReviewedAt);
   const result = rankComparableOffers([comparable], { productKey: normalized.productKey, currency: 'EUR' });
   assert.equal(result.ranked.length, 1);
   assert.equal(result.ranked[0].totalCost, normalized.totalCost);
@@ -66,4 +66,13 @@ test('prevents stale and implausibly future offers from entering ranking', () =>
   assert.throws(() => toComparableOffer(normalized, { now: fetchedAt - 10 * 60 * 1000 }), /stale or has an invalid\/future/);
   assert.throws(() => toComparableOffer(normalized, { now: fetchedAt, maxAgeMs: -1 }), /non-negative/);
   assert.doesNotThrow(() => toComparableOffer(normalized, { now: fetchedAt + 60 * 1000, maxAgeMs: 2 * 60 * 1000 }));
+});
+
+test('requires a URL and timestamp for the source terms review record', () => {
+  const missingUrl = { ...valid }; delete missingUrl.termsUrl;
+  const missingTimestamp = { ...valid }; delete missingTimestamp.termsReviewedAt;
+  assert.throws(() => normalizeFeedOffer(missingUrl, identity), /termsUrl/);
+  assert.throws(() => normalizeFeedOffer(missingTimestamp, identity), /termsReviewedAt/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, termsUrl: 'javascript:alert(1)' }, identity), /HTTP\(S\)/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, termsReviewedAt: 'last week' }, identity), /ISO 8601/);
 });
