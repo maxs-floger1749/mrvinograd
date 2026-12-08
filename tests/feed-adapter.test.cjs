@@ -91,3 +91,10 @@ test('requires a delivery country and postal code and preserves destination cont
   assert.throws(() => normalizeFeedOffer({ ...valid, deliveryCountry: 'NLD' }, identity), /alpha-2/);
   assert.throws(() => normalizeFeedOffer({ ...valid, deliveryPostalCode: ' ' }, identity), /2 to 16/);
 });
+
+
+test('rejects empty price or shipping and non-finite combined totals', () => {
+  assert.throws(() => normalizeFeedOffer({ ...valid, price: '' }, identity), /price must be a non-empty/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, shippingCost: '' }, identity), /shippingCost must be a known/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, price: Number.MAX_VALUE, shippingCost: Number.MAX_VALUE }, identity), /totalCost must be a finite/);
+});
