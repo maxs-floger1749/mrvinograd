@@ -3,7 +3,7 @@
   const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock', 'sourceTermsReviewed', 'termsUrl', 'termsReviewedAt', 'deliveryCountry', 'deliveryPostalCode'];
   function isoDate(value) {
     const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
-    if (!match || !Number.isFinite(Date.parse(value))) throw new TypeError('fetchedAt must be an ISO 8601 timestamp');
+    if (!match) throw new TypeError('fetchedAt must be an ISO 8601 timestamp');
     const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number);
     const calendar = new Date(0);
     calendar.setUTCFullYear(year, month - 1, day);
@@ -14,6 +14,7 @@
         hour > 23 || minute > 59 || second > 59 || offsetHour > 23 || offsetMinute > 59) {
       throw new TypeError('fetchedAt must be a real calendar timestamp');
     }
+    if (!Number.isFinite(Date.parse(value))) throw new TypeError('fetchedAt must be an ISO 8601 timestamp');
     return new Date(value).toISOString();
   }
   function money(value, field) {
