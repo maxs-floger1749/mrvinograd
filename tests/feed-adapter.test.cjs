@@ -40,7 +40,7 @@ test('rejects invalid URLs, currency, dates, and negative costs', () => {
 
 test('blocks unreviewed sources from ranking and maps fields without conflating scores', () => {
   const normalized = normalizeFeedOffer(valid, identity);
-  const comparable = toComparableOffer(normalized);
+  const comparable = toComparableOffer(normalized, { now: Date.parse(valid.fetchedAt) + 60 * 1000 });
   assert.equal(comparable.qualityScore, 92);
   assert.equal(comparable.sellerRating, 4.7);
   const result = rankComparableOffers([comparable], { productKey: normalized.productKey, currency: 'EUR' });
@@ -57,4 +57,13 @@ test('rejects credentials in URLs and out-of-range trust and quality scores', ()
   assert.throws(() => normalizeFeedOffer({ ...valid, productQualityScore: 101 }, identity), /between 0 and 100/);
   const noReviewFlag = { ...valid }; delete noReviewFlag.sourceTermsReviewed;
   assert.throws(() => normalizeFeedOffer(noReviewFlag, identity), /sourceTermsReviewed/);
+});
+
+test('prevents stale and implausibly future offers from entering ranking', () => {
+  const normalized = normalizeFeedOffer(valid, identity);
+  const fetchedAt = Date.parse(valid.fetchedAt);
+  assert.throws(() => toComparableOffer(normalized, { now: fetchedAt + 25 * 60 * 60 * 1000 }), /stale/);
+  assert.throws(() => toComparableOffer(normalized, { now: fetchedAt - 10 * 60 * 1000 }), /stale or has an invalid\/future/);
+  assert.throws(() => toComparableOffer(normalized, { now: fetchedAt, maxAgeMs: -1 }), /non-negative/);
+  assert.doesNotThrow(() => toComparableOffer(normalized, { now: fetchedAt + 60 * 1000, maxAgeMs: 2 * 60 * 1000 }));
 });
