@@ -39,6 +39,12 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn('value="${escapeHTML(option.value)}"', SOURCE)
         self.assertIn('<span class="ml-2">${escapeHTML(option.label)}</span>', SOURCE)
 
+    def test_charts_degrade_gracefully_when_echarts_is_unavailable(self):
+        self.assertIn("if (!window.echarts)", SOURCE)
+        self.assertIn("График доступен при подключении библиотеки ECharts.", SOURCE)
+        self.assertIn("История графика доступна при подключении библиотеки ECharts.", SOURCE)
+        self.assertIn("const chart = window.echarts.init(chartElement);", SOURCE)
+
     def test_chart_tooltip_escapes_data_derived_html(self):
         self.assertIn("escapeHTML(params[0].name)", SOURCE)
         self.assertIn("escapeHTML(param.seriesName)", SOURCE)
