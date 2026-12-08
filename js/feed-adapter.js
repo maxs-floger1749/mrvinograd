@@ -8,8 +8,8 @@
     const calendar = new Date(0);
     calendar.setUTCFullYear(year, month - 1, day);
     calendar.setUTCHours(hour, minute, second, 0);
-    const offsetHour = match[9] ? Number(match[9]) : 0;
-    const offsetMinute = match[10] ? Number(match[10]) : 0;
+    const offsetHour = match[10] ? Number(match[10]) : 0;
+    const offsetMinute = match[11] ? Number(match[11]) : 0;
     if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day ||
         hour > 23 || minute > 59 || second > 59 || offsetHour > 23 || offsetMinute > 59) {
       throw new TypeError('fetchedAt must be a real calendar timestamp');
