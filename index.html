@@ -6,6 +6,7 @@
     <title>MrVinograd Premium - Умный агрегатор цен</title>
     <script src="https://cdn.tailwindcss.com/3.4.16"></script>
     <script>
+        if (window.tailwind) {
         tailwind.config = {
             theme: {
                 extend: {
@@ -36,7 +37,8 @@
                 }
             }
         }
-    </script>
+
+        }    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1765,7 +1767,9 @@
                     const chartElement = document.getElementById(`priceChart${product.id}`);
                     if (!chartElement) return;
                     
-                    const chart = echarts.init(chartElement);
+                    if (!window.echarts) { chartElement.textContent = 'График доступен при подключении библиотеки ECharts.'; return; }
+                    if (!window.echarts) { chartElement.textContent = 'История графика доступна при подключении библиотеки ECharts.'; return; }
+                const chart = echarts.init(chartElement);
                     
                     const option = {
                         grid: {
