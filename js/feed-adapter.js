@@ -36,13 +36,17 @@
     if (typeof raw.sourceTermsReviewed !== 'boolean') throw new TypeError('sourceTermsReviewed must be an explicit boolean');
     const product = root.MrVinogradProductIdentity.normalizeProductIdentity(identity);
     const price = money(raw.price, 'price'), shippingCost = money(raw.shippingCost, 'shippingCost');
+    if (price === null) throw new TypeError('price must be a non-empty non-negative number');
+    if (shippingCost === null) throw new TypeError('shippingCost must be a known non-negative number');
+    const totalCost = price + shippingCost;
+    if (!Number.isFinite(totalCost)) throw new TypeError('totalCost must be a finite number');
     const sellerRating = money(raw.sellerRating, 'sellerRating');
     const productQualityScore = money(raw.productQualityScore, 'productQualityScore');
     if (sellerRating !== null && sellerRating > 5) throw new TypeError('sellerRating must be between 0 and 5');
     if (productQualityScore !== null && productQualityScore > 100) throw new TypeError('productQualityScore must be between 0 and 100');
     return Object.freeze({
       sourceId: raw.sourceId.trim(), sourceUrl, fetchedAt: isoDate(raw.fetchedAt), termsUrl, termsReviewedAt,
-      currency: raw.currency, price, shippingCost, totalCost: price + shippingCost, deliveryCountry: raw.deliveryCountry, deliveryPostalCode,
+      currency: raw.currency, price, shippingCost, totalCost, deliveryCountry: raw.deliveryCountry, deliveryPostalCode,
       inStock: raw.inStock, productKey: product.productKey,
       sellerId: typeof raw.sellerId === 'string' ? raw.sellerId : null,
       sellerRating, productQualityScore,
