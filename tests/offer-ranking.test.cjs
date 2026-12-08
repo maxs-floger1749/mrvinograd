@@ -53,3 +53,25 @@ test('rejects malformed comparison requests and unsafe numeric values', () => {
     assert.equal(result.ranked[0].sellerRating, null);
     assert.equal(result.excluded[0].reason, 'unknown_or_invalid_total_cost');
 });
+
+
+test('keeps destination-specific offers separate when delivery context is provided', () => {
+    const expectedDestination = { ...expected, deliveryCountry: 'NL', deliveryPostalCode: '1012 JS' };
+    const result = rankComparableOffers([
+        { productKey: expected.productKey, currency: 'EUR', price: 90, shippingCost: 0, inStock: true, deliveryCountry: 'NL', deliveryPostalCode: '1012 JS' },
+        { productKey: expected.productKey, currency: 'EUR', price: 80, shippingCost: 0, inStock: true, deliveryCountry: 'BE', deliveryPostalCode: '1000' },
+        { productKey: expected.productKey, currency: 'EUR', price: 70, shippingCost: 0, inStock: true }
+    ], expectedDestination);
+    assert.equal(result.ranked.length, 1);
+    assert.equal(result.ranked[0].deliveryPostalCode, '1012 JS');
+    assert.deepEqual(result.excluded.map(item => item.reason), ['different_delivery_destination', 'different_delivery_destination']);
+});
+
+test('refuses destination-scoped offers when the comparison has no destination', () => {
+    const result = rankComparableOffers([
+        { productKey: expected.productKey, currency: 'EUR', price: 10, shippingCost: 0, inStock: true, deliveryCountry: 'NL', deliveryPostalCode: '1012 JS' }
+    ], expected);
+    assert.equal(result.ranked.length, 0);
+    assert.equal(result.excluded[0].reason, 'destination_context_required');
+    assert.throws(() => rankComparableOffers([], { ...expected, deliveryCountry: 'NL' }), /supplied together/);
+});
