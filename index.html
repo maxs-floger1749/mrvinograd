@@ -44,6 +44,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+    <script src="js/offer-ranking.js"></script>
     <style>
         :root {
             --primary: #8e44ad;
@@ -1599,51 +1600,70 @@
             function renderPriceComparison() {
                 const container = document.getElementById('priceComparisonContainer');
                 if (!container) return;
-                
-                container.innerHTML = '';
-                
-                // Возьмем первый отслеживаемый товар для примера
+                container.replaceChildren();
+
                 if (appState.tracked.length === 0) return;
-                
-                const product = appState.products.find(p => p.id === appState.tracked[0]);
+                const product = appState.products.find(p => appState.tracked.includes(p.id));
                 if (!product) return;
-                
-                // Найдем минимальную и максимальную цену
-                const prices = Object.values(product.marketplacePrices);
+
+                const offers = Object.values(MARKETPLACES).map(marketplace => ({
+                    marketplaceId: marketplace.id,
+                    marketplaceName: marketplace.name,
+                    productKey: String(product.id),
+                    price: product.marketplacePrices[marketplace.id],
+                    shippingCost: 0,
+                    currency: 'RUB',
+                    inStock: product.inStock === true,
+                    sellerRating: product.rating,
+                    qualityScore: product.rating == null ? null : Number(product.rating) * 20,
+                    updatedAt: null,
+                    demo: true
+                }));
+                const comparison = window.MrVinogradRanking.rankComparableOffers(
+                    offers,
+                    { productKey: String(product.id), currency: 'RUB' }
+                );
+                if (comparison.ranked.length === 0) {
+                    container.textContent = 'Нет предложений с подтверждённой доступностью и полной стоимостью.';
+                    return;
+                }
+
+                const prices = comparison.ranked.map(offer => offer.totalCost);
                 const minPrice = Math.min(...prices);
                 const maxPrice = Math.max(...prices);
                 const range = maxPrice - minPrice;
-                
-                Object.entries(MARKETPLACES).forEach(([key, marketplace]) => {
-                    const price = product.marketplacePrices[marketplace.id];
-                    const percentage = range > 0 && Number.isFinite(price)
-                        ? Math.min(100, Math.max(0, ((price - minPrice) / range) * 100))
+
+                comparison.ranked.forEach(offer => {
+                    const percentage = range > 0 && Number.isFinite(offer.totalCost)
+                        ? Math.min(100, Math.max(0, ((offer.totalCost - minPrice) / range) * 100))
                         : 0;
-                    
                     const comparisonEl = document.createElement('div');
                     comparisonEl.className = 'bg-gray-50 dark:bg-gray-700 rounded-lg p-3';
+                    const marketplace = Object.values(MARKETPLACES).find(item => item.id === offer.marketplaceId);
+                    if (!marketplace) return;
                     comparisonEl.innerHTML = `
                         <div class="flex justify-between items-center mb-2">
                             <div class="flex items-center">
                                 <div class="w-8 h-8 rounded-full ${safeClass(marketplace.color)} flex items-center justify-center mr-2">
                                     <i class="${safeClass(marketplace.icon)} ${safeClass(marketplace.logoColor)}"></i>
                                 </div>
-                                <span class="font-medium dark:text-gray-200">${escapeHTML(marketplace.name)}</span>
+                                <span class="font-medium dark:text-gray-200">${escapeHTML(offer.marketplaceName)}</span>
                             </div>
-                            <span class="font-bold ${price === minPrice ? 'text-green-500' : ''} dark:text-gray-200">${formatPrice(price)} ₽</span>
+                            <span class="font-bold ${offer.rank === 1 ? 'text-green-500' : ''} dark:text-gray-200">${formatPrice(offer.totalCost)} ₽</span>
                         </div>
                         <div class="price-comparison-bar">
                             <div class="h-full bg-primary" style="width: ${percentage}%"></div>
                         </div>
                         <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            <span>${formatPrice(minPrice)} ₽</span>
-                            <span>${formatPrice(maxPrice)} ₽</span>
+                            <span>Цена: ${formatPrice(offer.price)} ₽</span>
+                            <span>Доставка: ${formatPrice(offer.shippingCost)} ₽</span>
                         </div>
+                        <div class="text-xs text-amber-600 dark:text-amber-400 mt-1">Демонстрационные данные · не предложения магазина</div>
                     `;
                     container.appendChild(comparisonEl);
                 });
             }
-            
+
             function renderProfile() {
                 const container = document.getElementById('searchHistoryContainer');
                 if (!container) return;
