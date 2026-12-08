@@ -1307,9 +1307,11 @@
                 const raw = String(value ?? '').trim();
                 if (!raw || raw.startsWith('//')) return '';
                 try {
+                    const isRelative = raw.startsWith('/') && !raw.startsWith('//') ||
+                        raw.startsWith('./') || raw.startsWith('../');
                     const parsed = new URL(raw, window.location.href);
-                    if (parsed.protocol !== 'https:' && parsed.origin !== window.location.origin) return '';
-                    if (parsed.protocol !== 'https:' && !raw.startsWith('/') && !raw.startsWith('./') && !raw.startsWith('../')) return '';
+                    if (!isRelative && parsed.protocol !== 'https:') return '';
+                    if (isRelative && parsed.origin !== window.location.origin) return '';
                     return escapeHTML(parsed.href);
                 } catch { return ''; }
             }
