@@ -1126,7 +1126,7 @@
                 this.tracked = cleanIds(data.tracked);
                 this.searchHistory = data.searchHistory.filter(item => typeof item === 'string').map(item => item.slice(0, 200)).slice(0, 10);
                 this.darkMode = data.darkMode;
-                this.saveState();
+                if (!this.saveState()) throw new Error('Не удалось сохранить восстановленные данные в браузере.');
             }
 
             saveState() {
@@ -1135,9 +1135,11 @@
                     localStorage.setItem('tracked', JSON.stringify(this.tracked));
                     localStorage.setItem('searchHistory', JSON.stringify(this.searchHistory));
                     localStorage.setItem('darkMode', String(this.darkMode));
+                    return true;
                 } catch (error) {
                     console.error('Не удалось сохранить данные в браузере:', error);
                     if (typeof showNotification === 'function') showNotification('Не удалось сохранить данные. Проверьте свободное место браузера.');
+                    return false;
                 }
             }
         }
