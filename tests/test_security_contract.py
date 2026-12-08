@@ -28,11 +28,14 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("function escapeHTML(value)", SOURCE)
         self.assertIn("function safeImageUrl(value)", SOURCE)
         self.assertIn("function safeClass(value)", SOURCE)
+        self.assertIn(r"split(/\s+/)", SOURCE)
         self.assertIn("${escapeHTML(product.name)}", SOURCE)
         self.assertIn("${escapeHTML(product.description)}", SOURCE)
         self.assertIn("${safeImageUrl(product.imageUrl)}", SOURCE)
         self.assertIn("parsed.protocol !== 'https:'", SOURCE)
         self.assertIn("raw.startsWith('//')", SOURCE)
+        self.assertIn('value="${escapeHTML(mp.id)}" checked>', SOURCE)
+        self.assertIn('<span class="ml-2">${escapeHTML(mp.name)}</span>', SOURCE)
 
     def test_chart_tooltip_escapes_data_derived_html(self):
         self.assertIn("escapeHTML(params[0].name)", SOURCE)
