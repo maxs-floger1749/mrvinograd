@@ -1438,7 +1438,7 @@
                                         ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
                                     </div>
                                 </div>
-                                <canvas id="priceChart${product.id}" width="300" height="80"></canvas>
+                                <canvas id="priceChart${escapeHTML(product.id)}" width="300" height="80"></canvas>
                             </div>
                         </div>
                     `;
