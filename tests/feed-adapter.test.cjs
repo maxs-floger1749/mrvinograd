@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/product-identity.js');
-const { normalizeFeedOffer } = require('../js/feed-adapter.js');
+const { normalizeFeedOffer, toComparableOffer } = require('../js/feed-adapter.js');
+const { rankComparableOffers } = require('../js/offer-ranking.js');
 
 const identity = { brand: 'Acme', model: 'Phone X', storage: '128 GB' };
 const valid = {
@@ -35,4 +36,25 @@ test('rejects invalid URLs, currency, dates, and negative costs', () => {
   assert.throws(() => normalizeFeedOffer({ ...valid, currency: 'EURO' }, identity), /ISO 4217/);
   assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: 'yesterday' }, identity), /ISO 8601/);
   assert.throws(() => normalizeFeedOffer({ ...valid, price: -1 }, identity), /non-negative/);
+});
+
+test('blocks unreviewed sources from ranking and maps fields without conflating scores', () => {
+  const normalized = normalizeFeedOffer(valid, identity);
+  const comparable = toComparableOffer(normalized);
+  assert.equal(comparable.qualityScore, 92);
+  assert.equal(comparable.sellerRating, 4.7);
+  const result = rankComparableOffers([comparable], { productKey: normalized.productKey, currency: 'EUR' });
+  assert.equal(result.ranked.length, 1);
+  assert.equal(result.ranked[0].totalCost, normalized.totalCost);
+  const unreviewed = normalizeFeedOffer({ ...valid, sourceTermsReviewed: false }, identity);
+  assert.throws(() => toComparableOffer(unreviewed), /terms must be reviewed/);
+});
+
+test('rejects credentials in URLs and out-of-range trust and quality scores', () => {
+  assert.throws(() => normalizeFeedOffer({ ...valid, sourceUrl: 'https://user:pass@shop.example/item' }, identity), /credential-free/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, offerUrl: 'javascript:alert(1)' }, identity), /HTTP\(S\)/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, sellerRating: 6 }, identity), /between 0 and 5/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, productQualityScore: 101 }, identity), /between 0 and 100/);
+  const noReviewFlag = { ...valid }; delete noReviewFlag.sourceTermsReviewed;
+  assert.throws(() => normalizeFeedOffer(noReviewFlag, identity), /sourceTermsReviewed/);
 });
