@@ -84,4 +84,5 @@
     }
 
     root.MrVinogradRanking = Object.freeze({ rankComparableOffers });
+    if (typeof module !== 'undefined' && module.exports) module.exports = root.MrVinogradRanking;
 })(typeof window !== 'undefined' ? window : globalThis);
