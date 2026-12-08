@@ -1933,9 +1933,11 @@
                     const chartElement = document.getElementById(`priceChart${product.id}`);
                     if (!chartElement) return;
                     
-                    if (!window.echarts) { chartElement.textContent = 'График доступен при подключении библиотеки ECharts.'; return; }
-                    if (!window.echarts) { chartElement.textContent = 'История графика доступна при подключении библиотеки ECharts.'; return; }
-                const chart = echarts.init(chartElement);
+                    if (!window.echarts) {
+                        chartElement.textContent = 'График доступен при подключении библиотеки ECharts.';
+                        return;
+                    }
+                    const chart = window.echarts.init(chartElement);
                     
                     const option = {
                         grid: {
@@ -1995,12 +1997,19 @@
             function renderPriceHistoryChart() {
                 const chartElement = document.getElementById('priceHistoryChart');
                 if (!chartElement) return;
-                
-                const chart = echarts.init(chartElement);
-                
-                // Собираем данные для графика
+
+                // Собираем данные до инициализации графика, чтобы не создавать пустые экземпляры.
                 const trackedProducts = appState.products.filter(p => appState.tracked.includes(p.id));
-                if (trackedProducts.length === 0) return;
+                if (trackedProducts.length === 0) {
+                    chartElement.textContent = 'Добавьте товары в отслеживание, чтобы увидеть историю цен.';
+                    return;
+                }
+                if (!window.echarts) {
+                    chartElement.textContent = 'История графика доступна при подключении библиотеки ECharts.';
+                    return;
+                }
+
+                const chart = window.echarts.init(chartElement);
                 
                 const months = trackedProducts[0].priceHistory.map(p => p.month);
                 const series = trackedProducts.map(product => {
