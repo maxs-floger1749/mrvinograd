@@ -54,8 +54,9 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("Number(param.value).toLocaleString('ru-RU')", SOURCE)
 
     def test_price_comparison_bar_width_is_finite_and_clamped(self):
-        self.assertIn('range > 0 && Number.isFinite(price)', SOURCE)
-        self.assertIn('Math.min(100, Math.max(0, ((price - minPrice) / range) * 100))', SOURCE)
+        self.assertIn('range > 0 && Number.isFinite(offer.totalCost)', SOURCE)
+        self.assertIn('Math.min(100, Math.max(0, ((offer.totalCost - minPrice) / range) * 100))', SOURCE)
+        self.assertIn('window.MrVinogradRanking.rankComparableOffers', SOURCE)
         self.assertIn(': 0;', SOURCE)
 
     def test_demo_prices_are_not_randomized(self):
