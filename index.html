@@ -1742,8 +1742,8 @@
                     const label = document.createElement('label');
                     label.className = 'flex items-center cursor-pointer dark:text-gray-300';
                     label.innerHTML = `
-                        <input type="radio" name="sort" class="w-5 h-5 text-primary focus:ring-primary" value="${option.value}" ${option.value === 'popularity' ? 'checked' : ''}>
-                        <span class="ml-2">${option.label}</span>
+                        <input type="radio" name="sort" class="w-5 h-5 text-primary focus:ring-primary" value="${escapeHTML(option.value)}" ${option.value === 'popularity' ? 'checked' : ''}>
+                        <span class="ml-2">${escapeHTML(option.label)}</span>
                     `;
                     sortOptionsContainer.appendChild(label);
                 });
