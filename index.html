@@ -1081,13 +1081,13 @@
             }
 
             addSearchHistory(query) {
-                if (!this.searchHistory.includes(query)) {
-                    this.searchHistory.unshift(query);
-                    if (this.searchHistory.length > 10) {
-                        this.searchHistory.pop();
-                    }
-                    this.saveState();
-                }
+                if (typeof query !== 'string') return;
+                const normalized = query.trim().slice(0, 200);
+                if (!normalized) return;
+                this.searchHistory = this.searchHistory.filter(item => item !== normalized);
+                this.searchHistory.unshift(normalized);
+                this.searchHistory = this.searchHistory.slice(0, 10);
+                this.saveState();
             }
 
             clearSearchHistory() {
@@ -1580,12 +1580,17 @@
                     appState.searchHistory.forEach(query => {
                         const historyItem = document.createElement('div');
                         historyItem.className = 'flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700';
-                        historyItem.innerHTML = `
-                            <span class="dark:text-gray-300">${query}</span>
-                            <button class="text-gray-400 hover:text-red-500 transition-colors">
-                                <i class="ri-close-line"></i>
-                            </button>
-                        `;
+                        const queryLabel = document.createElement('span');
+                        queryLabel.className = 'dark:text-gray-300';
+                        queryLabel.textContent = query;
+                        const removeButton = document.createElement('button');
+                        removeButton.className = 'text-gray-400 hover:text-red-500 transition-colors';
+                        removeButton.type = 'button';
+                        removeButton.setAttribute('aria-label', 'Удалить запрос из истории');
+                        const removeIcon = document.createElement('i');
+                        removeIcon.className = 'ri-close-line';
+                        removeButton.appendChild(removeIcon);
+                        historyItem.append(queryLabel, removeButton);
                         container.appendChild(historyItem);
                     });
                 }
@@ -1600,10 +1605,11 @@
                 appState.searchHistory.slice(0, 5).forEach(query => {
                     const btn = document.createElement('button');
                     btn.className = 'flex items-center w-full px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-sm cursor-pointer dark:text-gray-300';
-                    btn.innerHTML = `
-                        <i class="ri-history-line mr-2 text-gray-400"></i>
-                        <span>${query}</span>
-                    `;
+                    const icon = document.createElement('i');
+                    icon.className = 'ri-history-line mr-2 text-gray-400';
+                    const label = document.createElement('span');
+                    label.textContent = query;
+                    btn.append(icon, label);
                     btn.addEventListener('click', () => {
                         document.getElementById('searchInput').value = query;
                         appState.addSearchHistory(query);
@@ -1627,10 +1633,11 @@
                 popularSearches.forEach(query => {
                     const btn = document.createElement('button');
                     btn.className = 'flex items-center w-full px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-sm cursor-pointer dark:text-gray-300';
-                    btn.innerHTML = `
-                        <i class="ri-fire-line mr-2 text-orange-500"></i>
-                        <span>${query}</span>
-                    `;
+                    const icon = document.createElement('i');
+                    icon.className = 'ri-fire-line mr-2 text-orange-500';
+                    const label = document.createElement('span');
+                    label.textContent = query;
+                    btn.append(icon, label);
                     btn.addEventListener('click', () => {
                         document.getElementById('searchInput').value = query;
                         appState.addSearchHistory(query);
