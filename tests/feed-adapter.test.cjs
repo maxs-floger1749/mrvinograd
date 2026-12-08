@@ -38,8 +38,8 @@ test('requires explicit shipping, stock, source timestamp, and licensing review 
 
 test('rejects invalid URLs, currency, dates, and negative costs', () => {
   assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: '2026-02-30T10:00:00Z' }, identity), /real calendar timestamp/);
-  assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: '2026-12-09T25:00:00Z' }, identity), /real calendar timestamp/);
-  assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: '2026-12-09T10:00:00+25:00' }, identity), /real calendar timestamp/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: '2026-12-09T25:00:00Z' }, identity), /ISO 8601/);
+  assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: '2026-12-09T10:00:00+25:00' }, identity), /ISO 8601/);
   assert.throws(() => normalizeFeedOffer({ ...valid, sourceUrl: 'javascript:alert(1)' }, identity), /HTTP\(S\)/);
   assert.throws(() => normalizeFeedOffer({ ...valid, currency: 'EURO' }, identity), /ISO 4217/);
   assert.throws(() => normalizeFeedOffer({ ...valid, fetchedAt: 'yesterday' }, identity), /ISO 8601/);
