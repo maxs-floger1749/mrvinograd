@@ -75,3 +75,12 @@ test('refuses destination-scoped offers when the comparison has no destination',
     assert.equal(result.excluded[0].reason, 'destination_context_required');
     assert.throws(() => rankComparableOffers([], { ...expected, deliveryCountry: 'NL' }), /supplied together/);
 });
+
+
+test('excludes a combined delivered price that overflows the numeric range', () => {
+    const result = rankComparableOffers([
+        { productKey: expected.productKey, currency: 'EUR', price: Number.MAX_VALUE, shippingCost: Number.MAX_VALUE, inStock: true }
+    ], expected);
+    assert.equal(result.ranked.length, 0);
+    assert.equal(result.excluded[0].reason, 'unknown_or_invalid_total_cost');
+});
