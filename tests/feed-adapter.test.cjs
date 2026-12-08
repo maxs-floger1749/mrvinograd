@@ -10,7 +10,8 @@ const valid = {
   currency: 'EUR', price: '199.90', shippingCost: '4.99', inStock: true,
   sellerId: 'seller-7', sellerRating: 4.7, productQualityScore: 92,
   warranty: '24 months', returnsPolicy: '30 days', offerUrl: 'https://shop.example/offers/1',
-  sourceTermsReviewed: true, termsUrl: 'https://shop.example/terms', termsReviewedAt: '2026-12-09T09:00:00Z',\n  deliveryCountry: 'NL', deliveryPostalCode: '1012 JS'
+  sourceTermsReviewed: true, termsUrl: 'https://shop.example/terms', termsReviewedAt: '2026-12-09T09:00:00Z',
+  deliveryCountry: 'NL', deliveryPostalCode: '1012 JS'
 };
 
 test('normalizes feed provenance, full cost, and distinct seller/product scores', () => {
@@ -21,7 +22,9 @@ test('normalizes feed provenance, full cost, and distinct seller/product scores'
   assert.equal(offer.productQualityScore, 92);
   assert.equal(offer.sourceTermsReviewed, true);
   assert.equal(offer.termsUrl, 'https://shop.example/terms');
-  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');\n  assert.equal(offer.deliveryCountry, 'NL');\n  assert.equal(offer.deliveryPostalCode, '1012 JS');
+  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');
+  assert.equal(offer.deliveryCountry, 'NL');
+  assert.equal(offer.deliveryPostalCode, '1012 JS');
   assert.equal(Object.isFrozen(offer), true);
 });
 
