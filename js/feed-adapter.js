@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock', 'sourceTermsReviewed'];
+  const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock', 'sourceTermsReviewed', 'termsUrl', 'termsReviewedAt'];
   function isoDate(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
       throw new TypeError('fetchedAt must be an ISO 8601 timestamp');
@@ -25,7 +25,7 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('A feed offer object is required');
     for (const field of REQUIRED) if (raw[field] === undefined || raw[field] === null) throw new TypeError('Missing required feed field: ' + field);
     if (typeof raw.sourceId !== 'string' || !raw.sourceId.trim()) throw new TypeError('sourceId must be a non-empty string');
-    const sourceUrl = httpUrl(raw.sourceUrl, 'sourceUrl');
+    const sourceUrl = httpUrl(raw.sourceUrl, 'sourceUrl');\n    const termsUrl = httpUrl(raw.termsUrl, 'termsUrl');\n    const termsReviewedAt = isoDate(raw.termsReviewedAt);
     if (!/^[A-Z]{3}$/.test(raw.currency)) throw new TypeError('currency must be an ISO 4217 code');
     if (typeof raw.inStock !== 'boolean') throw new TypeError('inStock must be an explicit boolean');
     if (typeof raw.sourceTermsReviewed !== 'boolean') throw new TypeError('sourceTermsReviewed must be an explicit boolean');
@@ -36,7 +36,7 @@
     if (sellerRating !== null && sellerRating > 5) throw new TypeError('sellerRating must be between 0 and 5');
     if (productQualityScore !== null && productQualityScore > 100) throw new TypeError('productQualityScore must be between 0 and 100');
     return Object.freeze({
-      sourceId: raw.sourceId.trim(), sourceUrl, fetchedAt: isoDate(raw.fetchedAt),
+      sourceId: raw.sourceId.trim(), sourceUrl, fetchedAt: isoDate(raw.fetchedAt), termsUrl, termsReviewedAt,
       currency: raw.currency, price, shippingCost, totalCost: price + shippingCost,
       inStock: raw.inStock, productKey: product.productKey,
       sellerId: typeof raw.sellerId === 'string' ? raw.sellerId : null,
@@ -61,7 +61,7 @@
       productKey: offer.productKey, currency: offer.currency, price: offer.price,
       shippingCost: offer.shippingCost, inStock: offer.inStock,
       qualityScore: offer.productQualityScore, sellerRating: offer.sellerRating,
-      updatedAt: offer.fetchedAt, sourceId: offer.sourceId, sourceUrl: offer.sourceUrl,
+      updatedAt: offer.fetchedAt, sourceId: offer.sourceId, sourceUrl: offer.sourceUrl, termsUrl: offer.termsUrl, termsReviewedAt: offer.termsReviewedAt,
       offerUrl: offer.offerUrl, warranty: offer.warranty, returnsPolicy: offer.returnsPolicy
     });
   }
