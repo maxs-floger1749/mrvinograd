@@ -24,6 +24,16 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("value.version !== 1", SOURCE)
         self.assertNotIn("localStorage.setItem('favorites'", SOURCE)
 
+    def test_dynamic_catalog_markup_escapes_text_and_attributes(self):
+        self.assertIn("function escapeHTML(value)", SOURCE)
+        self.assertIn("function safeImageUrl(value)", SOURCE)
+        self.assertIn("function safeClass(value)", SOURCE)
+        self.assertIn("${escapeHTML(product.name)}", SOURCE)
+        self.assertIn("${escapeHTML(product.description)}", SOURCE)
+        self.assertIn("${safeImageUrl(product.imageUrl)}", SOURCE)
+        self.assertIn("parsed.protocol !== 'https:'", SOURCE)
+        self.assertIn("raw.startsWith('//')", SOURCE)
+
     def test_demo_prices_are_not_randomized(self):
         self.assertIn("Демонстрационные данные.", SOURCE)
         self.assertIn("Детерминированная демонстрационная история", SOURCE)
