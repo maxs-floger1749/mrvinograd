@@ -22,8 +22,8 @@
     }
     const normalized = {};
     for (const field of FIELDS) normalized[field] = normalizeText(input[field]);
-    if (!normalized.gtin && !normalized.mpn && !(normalized.brand && normalized.model)) {
-      throw new TypeError('Provide GTIN, MPN, or both brand and model');
+    if (!normalized.gtin && !(normalized.brand && (normalized.model || normalized.mpn))) {
+      throw new TypeError('Provide GTIN, or brand with model/MPN');
     }
     if (normalized.gtin && !/^[0-9]{8,14}$/.test(normalized.gtin)) {
       throw new TypeError('GTIN must contain 8 to 14 digits');
