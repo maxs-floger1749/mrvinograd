@@ -1318,7 +1318,7 @@
 
             // Class names are data too: allow only simple utility/icon tokens.
             function safeClass(value) {
-                return String(value ?? '').split(/\\s+/).filter(token => /^[a-zA-Z0-9_:/.-]+$/.test(token)).join(' ');
+                return String(value ?? '').split(/\s+/).filter(token => /^[a-zA-Z0-9_:/.-]+$/.test(token)).join(' ');
             }
 
             function safeChartColor(value) {
@@ -1723,8 +1723,8 @@
                     const label = document.createElement('label');
                     label.className = 'flex items-center cursor-pointer dark:text-gray-300';
                     label.innerHTML = `
-                        <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" value="${mp.id}" checked>
-                        <span class="ml-2">${mp.name}</span>
+                        <input type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" value="${escapeHTML(mp.id)}" checked>
+                        <span class="ml-2">${escapeHTML(mp.name)}</span>
                     `;
                     marketplacesContainer.appendChild(label);
                 });
