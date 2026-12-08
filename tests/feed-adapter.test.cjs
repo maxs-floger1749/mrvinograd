@@ -19,7 +19,9 @@ test('normalizes feed provenance, full cost, and distinct seller/product scores'
   assert.equal(offer.currency, 'EUR');
   assert.equal(offer.sellerRating, 4.7);
   assert.equal(offer.productQualityScore, 92);
-  assert.equal(offer.sourceTermsReviewed, true);\n  assert.equal(offer.termsUrl, 'https://shop.example/terms');\n  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');
+  assert.equal(offer.sourceTermsReviewed, true);
+  assert.equal(offer.termsUrl, 'https://shop.example/terms');
+  assert.equal(offer.termsReviewedAt, '2026-12-09T09:00:00.000Z');
   assert.equal(Object.isFrozen(offer), true);
 });
 
@@ -42,7 +44,8 @@ test('blocks unreviewed sources from ranking and maps fields without conflating 
   const normalized = normalizeFeedOffer(valid, identity);
   const comparable = toComparableOffer(normalized, { now: Date.parse(valid.fetchedAt) + 60 * 1000 });
   assert.equal(comparable.qualityScore, 92);
-  assert.equal(comparable.sellerRating, 4.7);\n  assert.equal(comparable.termsReviewedAt, normalized.termsReviewedAt);
+  assert.equal(comparable.sellerRating, 4.7);
+  assert.equal(comparable.termsReviewedAt, normalized.termsReviewedAt);
   const result = rankComparableOffers([comparable], { productKey: normalized.productKey, currency: 'EUR' });
   assert.equal(result.ranked.length, 1);
   assert.equal(result.ranked[0].totalCost, normalized.totalCost);
