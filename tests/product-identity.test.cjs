@@ -14,12 +14,12 @@ test('normalizes equivalent spelling and whitespace without losing variant attri
 
 test('uses GTIN or MPN when available and validates GTIN shape', () => {
   assert.equal(normalizeProductIdentity({gtin:'4006381333931'}).gtin, '4006381333931');
-  assert.equal(normalizeProductIdentity({mpn:'AB-123'}).mpn, 'ab-123');
+  assert.equal(normalizeProductIdentity({brand:'Acme', mpn:'AB-123'}).mpn, 'ab-123');
   assert.throws(() => normalizeProductIdentity({gtin:'12'}), /8 to 14 digits/);
 });
 
 test('requires a minimally identifying product reference and rejects unexpected field types', () => {
-  assert.throws(() => normalizeProductIdentity({brand:'Acme'}), /GTIN, MPN/);
+  assert.throws(() => normalizeProductIdentity({brand:'Acme'}), /GTIN, or brand/);
   assert.throws(() => normalizeProductIdentity({brand:'Acme',model:{name:'x'}}), /strings or numbers/);
   assert.throws(() => normalizeProductIdentity(null), /object is required/);
 });
