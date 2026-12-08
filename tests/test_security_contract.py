@@ -67,3 +67,12 @@ class FrontendSecurityContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_numeric_catalog_values_are_normalized_before_html_rendering(self):
+        self.assertIn("function safeNumber(value, fallback = 0)", SOURCE)
+        self.assertIn("Number.isFinite(number) ? number : fallback", SOURCE)
+        self.assertIn("function formatPrice(value)", SOURCE)
+        self.assertIn("${formatPrice(product.currentPrice)}", SOURCE)
+        self.assertIn("${safeNumber(product.rating)}", SOURCE)
+        self.assertIn("${Math.abs(safeNumber(priceChange))}", SOURCE)
+
