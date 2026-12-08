@@ -910,11 +910,39 @@
 
         class AppState {
             constructor() {
-                this.favorites = this.readArrayStorage('favorites');
-                this.tracked = this.readArrayStorage('tracked');
-                this.searchHistory = this.readArrayStorage('searchHistory').filter(item => typeof item === 'string').slice(0, 10);
-                try { this.darkMode = localStorage.getItem('darkMode') === 'true'; } catch (error) { this.darkMode = false; }
+                const persisted = this.readPersistedState();
+                const favorites = persisted ? persisted.favorites : this.readArrayStorage('favorites');
+                const tracked = persisted ? persisted.tracked : this.readArrayStorage('tracked');
+                const searchHistory = persisted ? persisted.searchHistory : this.readArrayStorage('searchHistory');
+                if (persisted) {
+                    this.darkMode = persisted.darkMode;
+                } else {
+                    try { this.darkMode = localStorage.getItem('darkMode') === 'true'; } catch (error) { this.darkMode = false; }
+                }
                 this.products = this.generateMockProducts();
+                const validIds = new Set(this.products.map(product => product.id));
+                const cleanIds = values => [...new Set(values.filter(id => Number.isSafeInteger(id) && validIds.has(id)))];
+                this.favorites = cleanIds(Array.isArray(favorites) ? favorites : []);
+                this.tracked = cleanIds(Array.isArray(tracked) ? tracked : []);
+                this.searchHistory = (Array.isArray(searchHistory) ? searchHistory : [])
+                    .filter(item => typeof item === 'string').map(item => item.slice(0, 200)).slice(0, 10);
+            }
+
+            readPersistedState() {
+                try {
+                    const raw = localStorage.getItem('mrv-store-state');
+                    if (!raw) return null;
+                    const value = JSON.parse(raw);
+                    if (!value || value.format !== 'mrv-store-state' || value.version !== 1 ||
+                        !Array.isArray(value.favorites) || !Array.isArray(value.tracked) ||
+                        !Array.isArray(value.searchHistory) || typeof value.darkMode !== 'boolean') {
+                        throw new Error('Unsupported or invalid saved state');
+                    }
+                    return value;
+                } catch (error) {
+                    console.warn('Не удалось прочитать единое состояние приложения:', error);
+                    return null;
+                }
             }
 
             readArrayStorage(key) {
@@ -1131,10 +1159,16 @@
 
             saveState() {
                 try {
-                    localStorage.setItem('favorites', JSON.stringify(this.favorites));
-                    localStorage.setItem('tracked', JSON.stringify(this.tracked));
-                    localStorage.setItem('searchHistory', JSON.stringify(this.searchHistory));
-                    localStorage.setItem('darkMode', String(this.darkMode));
+                    // One key prevents partially-updated multi-key state when quota is exhausted.
+                    const state = {
+                        format: 'mrv-store-state',
+                        version: 1,
+                        favorites: this.favorites,
+                        tracked: this.tracked,
+                        searchHistory: this.searchHistory,
+                        darkMode: this.darkMode
+                    };
+                    localStorage.setItem('mrv-store-state', JSON.stringify(state));
                     return true;
                 } catch (error) {
                     console.error('Не удалось сохранить данные в браузере:', error);
