@@ -32,6 +32,7 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("${escapeHTML(product.name)}", SOURCE)
         self.assertIn("${escapeHTML(product.description)}", SOURCE)
         self.assertIn("${safeImageUrl(product.imageUrl)}", SOURCE)
+        self.assertIn('id="priceChart${escapeHTML(product.id)}"', SOURCE)
         self.assertIn("parsed.protocol !== 'https:'", SOURCE)
         self.assertIn("raw.startsWith('//')", SOURCE)
         self.assertIn('value="${escapeHTML(mp.id)}" checked>', SOURCE)
