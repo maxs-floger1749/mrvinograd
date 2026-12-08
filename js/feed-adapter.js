@@ -1,8 +1,8 @@
 (function (root) {
   'use strict';
-  const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock'];
+  const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock', 'sourceTermsReviewed'];
   function isoDate(value) {
-    if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || !/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
       throw new TypeError('fetchedAt must be an ISO 8601 timestamp');
     }
     return new Date(value).toISOString();
@@ -13,30 +13,51 @@
     if (!Number.isFinite(number) || number < 0) throw new TypeError(field + ' must be a non-negative number');
     return number;
   }
+  function httpUrl(value, field) {
+    if (typeof value !== 'string' || !value.trim()) throw new TypeError(field + ' must be an absolute HTTP(S) URL');
+    let parsed;
+    try { parsed = new URL(value); } catch (_) { throw new TypeError(field + ' must be an absolute HTTP(S) URL'); }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new TypeError(field + ' must be a credential-free HTTP(S) URL');
+    parsed.hash = '';
+    return parsed.href;
+  }
   function normalizeFeedOffer(raw, identity) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('A feed offer object is required');
     for (const field of REQUIRED) if (raw[field] === undefined || raw[field] === null) throw new TypeError('Missing required feed field: ' + field);
     if (typeof raw.sourceId !== 'string' || !raw.sourceId.trim()) throw new TypeError('sourceId must be a non-empty string');
-    let source;
-    try { source = new URL(raw.sourceUrl); } catch (_) { throw new TypeError('sourceUrl must be an absolute HTTP(S) URL'); }
-    if (!['http:', 'https:'].includes(source.protocol)) throw new TypeError('sourceUrl must use HTTP(S)');
+    const sourceUrl = httpUrl(raw.sourceUrl, 'sourceUrl');
     if (!/^[A-Z]{3}$/.test(raw.currency)) throw new TypeError('currency must be an ISO 4217 code');
     if (typeof raw.inStock !== 'boolean') throw new TypeError('inStock must be an explicit boolean');
+    if (typeof raw.sourceTermsReviewed !== 'boolean') throw new TypeError('sourceTermsReviewed must be an explicit boolean');
     const product = root.MrVinogradProductIdentity.normalizeProductIdentity(identity);
     const price = money(raw.price, 'price'), shippingCost = money(raw.shippingCost, 'shippingCost');
+    const sellerRating = money(raw.sellerRating, 'sellerRating');
+    const productQualityScore = money(raw.productQualityScore, 'productQualityScore');
+    if (sellerRating !== null && sellerRating > 5) throw new TypeError('sellerRating must be between 0 and 5');
+    if (productQualityScore !== null && productQualityScore > 100) throw new TypeError('productQualityScore must be between 0 and 100');
     return Object.freeze({
-      sourceId: raw.sourceId.trim(), sourceUrl: source.href, fetchedAt: isoDate(raw.fetchedAt),
+      sourceId: raw.sourceId.trim(), sourceUrl, fetchedAt: isoDate(raw.fetchedAt),
       currency: raw.currency, price, shippingCost, totalCost: price + shippingCost,
       inStock: raw.inStock, productKey: product.productKey,
       sellerId: typeof raw.sellerId === 'string' ? raw.sellerId : null,
-      sellerRating: money(raw.sellerRating, 'sellerRating'),
-      productQualityScore: money(raw.productQualityScore, 'productQualityScore'),
+      sellerRating, productQualityScore,
       warranty: typeof raw.warranty === 'string' ? raw.warranty : null,
       returnsPolicy: typeof raw.returnsPolicy === 'string' ? raw.returnsPolicy : null,
-      offerUrl: typeof raw.offerUrl === 'string' ? raw.offerUrl : null,
-      sourceTermsReviewed: raw.sourceTermsReviewed === true
+      offerUrl: raw.offerUrl ? httpUrl(raw.offerUrl, 'offerUrl') : null,
+      sourceTermsReviewed: raw.sourceTermsReviewed
     });
   }
-  root.MrVinogradFeedAdapter = Object.freeze({ normalizeFeedOffer });
+  function toComparableOffer(offer) {
+    if (!offer || typeof offer !== 'object') throw new TypeError('A normalized feed offer is required');
+    if (offer.sourceTermsReviewed !== true) throw new Error('Source terms must be reviewed before ranking this offer');
+    return Object.freeze({
+      productKey: offer.productKey, currency: offer.currency, price: offer.price,
+      shippingCost: offer.shippingCost, inStock: offer.inStock,
+      qualityScore: offer.productQualityScore, sellerRating: offer.sellerRating,
+      updatedAt: offer.fetchedAt, sourceId: offer.sourceId, sourceUrl: offer.sourceUrl,
+      offerUrl: offer.offerUrl, warranty: offer.warranty, returnsPolicy: offer.returnsPolicy
+    });
+  }
+  root.MrVinogradFeedAdapter = Object.freeze({ normalizeFeedOffer, toComparableOffer });
   if (typeof module !== 'undefined' && module.exports) module.exports = root.MrVinogradFeedAdapter;
 })(typeof window !== 'undefined' ? window : globalThis);
