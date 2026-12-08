@@ -18,6 +18,12 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("file.size > 1024 * 1024", SOURCE)
         self.assertIn("Number.isSafeInteger(id)", SOURCE)
 
+    def test_state_is_persisted_as_one_versioned_record(self):
+        self.assertIn("localStorage.setItem('mrv-store-state'", SOURCE)
+        self.assertIn("value.format !== 'mrv-store-state'", SOURCE)
+        self.assertIn("value.version !== 1", SOURCE)
+        self.assertNotIn("localStorage.setItem('favorites'", SOURCE)
+
     def test_demo_prices_are_not_randomized(self):
         self.assertIn("Демонстрационные данные.", SOURCE)
         self.assertIn("Детерминированная демонстрационная история", SOURCE)
