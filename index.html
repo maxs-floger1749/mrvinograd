@@ -1614,8 +1614,10 @@
                     shippingCost: 0,
                     currency: 'RUB',
                     inStock: product.inStock === true,
-                    sellerRating: product.rating,
-                    qualityScore: product.rating == null ? null : Number(product.rating) * 20,
+                    // Product-level rating is not a seller rating or a verified offer-quality score.
+                    // Keep both dimensions unknown until marketplace-specific evidence is integrated.
+                    sellerRating: null,
+                    qualityScore: null,
                     updatedAt: null,
                     demo: true
                 }));
