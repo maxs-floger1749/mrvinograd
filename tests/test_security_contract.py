@@ -34,6 +34,12 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("parsed.protocol !== 'https:'", SOURCE)
         self.assertIn("raw.startsWith('//')", SOURCE)
 
+    def test_chart_tooltip_escapes_data_derived_html(self):
+        self.assertIn("escapeHTML(params[0].name)", SOURCE)
+        self.assertIn("escapeHTML(param.seriesName)", SOURCE)
+        self.assertIn("escapeHTML(param.color)", SOURCE)
+        self.assertIn("Number(param.value).toLocaleString('ru-RU')", SOURCE)
+
     def test_demo_prices_are_not_randomized(self):
         self.assertIn("Демонстрационные данные.", SOURCE)
         self.assertIn("Детерминированная демонстрационная история", SOURCE)
