@@ -36,6 +36,8 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("raw.startsWith('//')", SOURCE)
         self.assertIn('value="${escapeHTML(mp.id)}" checked>', SOURCE)
         self.assertIn('<span class="ml-2">${escapeHTML(mp.name)}</span>', SOURCE)
+        self.assertIn('value="${escapeHTML(option.value)}"', SOURCE)
+        self.assertIn('<span class="ml-2">${escapeHTML(option.label)}</span>', SOURCE)
 
     def test_chart_tooltip_escapes_data_derived_html(self):
         self.assertIn("escapeHTML(params[0].name)", SOURCE)
