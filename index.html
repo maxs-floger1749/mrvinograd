@@ -1321,6 +1321,15 @@
                 return String(value ?? '').split(/\s+/).filter(token => /^[a-zA-Z0-9_:/.-]+$/.test(token)).join(' ');
             }
 
+            function safeNumber(value, fallback = 0) {
+                const number = Number(value);
+                return Number.isFinite(number) ? number : fallback;
+            }
+
+            function formatPrice(value) {
+                return safeNumber(value).toLocaleString('ru-RU');
+            }
+
             function safeChartColor(value) {
                 const color = String(value ?? '');
                 return /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#5470c6';
@@ -1379,8 +1388,8 @@
                             <button class="favorite-btn absolute top-2 right-2 w-8 h-8 flex items-center justify-center bg-white/80 dark:bg-gray-800/80 rounded-full shadow-sm cursor-pointer hover:bg-white dark:hover:bg-gray-700 transition-colors ${isFavorite ? 'active' : ''}">
                                 <i class="${isFavorite ? 'ri-heart-fill text-red-500' : 'ri-heart-line text-gray-600 dark:text-gray-300'}"></i>
                             </button>
-                            ${product.discount > 0 ? `<div class="absolute bottom-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">-${product.discount}%</div>` : ''}
-                            ${priceChange < 0 ? `<div class="absolute bottom-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">↓ ${Math.abs(priceChange)}%</div>` : ''}
+                            ${product.discount > 0 ? `<div class="absolute bottom-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">-${Math.min(100, Math.max(0, safeNumber(product.discount)))}%</div>` : ''}
+                            ${priceChange < 0 ? `<div class="absolute bottom-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">↓ ${Math.abs(safeNumber(priceChange))}%</div>` : ''}
                         </div>
                         <div class="p-4">
                             <div class="flex justify-between items-start mb-2">
@@ -1392,8 +1401,8 @@
                             <div class="flex items-end justify-between">
                                 <div>
                                     <div class="flex items-center">
-                                        <span class="text-lg font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
-                                        ${product.discount > 0 ? `<span class="text-sm text-gray-400 dark:text-gray-500 line-through ml-2">${product.originalPrice.toLocaleString('ru-RU')} ₽</span>` : ''}
+                                        <span class="text-lg font-bold dark:text-gray-200">${formatPrice(product.currentPrice)} ₽</span>
+                                        ${product.discount > 0 ? `<span class="text-sm text-gray-400 dark:text-gray-500 line-through ml-2">${formatPrice(product.originalPrice)} ₽</span>` : ''}
                                     </div>
                                     <div class="flex flex-col gap-1 mt-1">
                                         <div class="flex items-center text-xs text-gray-500 dark:text-gray-400">
@@ -1401,7 +1410,7 @@
                                             <span>${escapeHTML(product.marketplace)}</span>
                                             <div class="flex items-center ml-2">
                                                 <i class="ri-star-fill text-yellow-400 ri-xs"></i>
-                                                <span class="ml-0.5">${product.rating}</span>
+                                                <span class="ml-0.5">${safeNumber(product.rating)}</span>
                                             </div>
                                         </div>
                                         <div class="flex items-center text-xs text-gray-500 dark:text-gray-400">
@@ -1435,7 +1444,7 @@
                                 <div class="flex justify-between items-center">
                                     <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">Динамика цены</div>
                                     <div class="text-xs ${priceChange < 0 ? 'text-green-500' : 'text-red-500'}">
-                                        ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
+                                        ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(safeNumber(priceChange))}%
                                     </div>
                                 </div>
                                 <canvas id="priceChart${escapeHTML(product.id)}" width="300" height="80"></canvas>
@@ -1464,14 +1473,14 @@
                             <button class="favorite-btn absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-white/80 dark:bg-gray-800/80 rounded-full shadow-sm cursor-pointer ${isFavorite ? 'active' : ''}">
                                 <i class="${isFavorite ? 'ri-heart-fill text-red-500 ri-sm' : 'ri-heart-line text-gray-600 dark:text-gray-300 ri-sm'}"></i>
                             </button>
-                            ${product.discount > 0 ? `<div class="absolute bottom-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">-${product.discount}%</div>` : ''}
-                            ${priceChange < 0 ? `<div class="absolute bottom-1 right-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">↓ ${Math.abs(priceChange)}%</div>` : ''}
+                            ${product.discount > 0 ? `<div class="absolute bottom-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">-${Math.min(100, Math.max(0, safeNumber(product.discount)))}%</div>` : ''}
+                            ${priceChange < 0 ? `<div class="absolute bottom-1 right-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">↓ ${Math.abs(safeNumber(priceChange))}%</div>` : ''}
                         </div>
                         <div class="p-2">
                             <h3 class="text-sm font-medium truncate dark:text-gray-200">${escapeHTML(product.name)}</h3>
                             <div class="flex items-center justify-between mt-1">
-                                <span class="text-sm font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
-                                ${product.discount > 0 ? `<span class="text-xs text-gray-400 dark:text-gray-500 line-through">${product.originalPrice.toLocaleString('ru-RU')} ₽</span>` : ''}
+                                <span class="text-sm font-bold dark:text-gray-200">${formatPrice(product.currentPrice)} ₽</span>
+                                ${product.discount > 0 ? `<span class="text-xs text-gray-400 dark:text-gray-500 line-through">${formatPrice(product.originalPrice)} ₽</span>` : ''}
                             </div>
                         </div>
                     `;
@@ -1517,9 +1526,9 @@
                                 </div>
                                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">${escapeHTML(product.description)}</p>
                                 <div class="flex items-center justify-between mt-2">
-                                    <span class="text-lg font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
+                                    <span class="text-lg font-bold dark:text-gray-200">${formatPrice(product.currentPrice)} ₽</span>
                                     <div class="text-xs ${priceChange < 0 ? 'text-green-500' : 'text-red-500'}">
-                                        ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
+                                        ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(safeNumber(priceChange))}%
                                     </div>
                                 </div>
                                 <div class="flex justify-between mt-3">
@@ -1570,9 +1579,9 @@
                                 </div>
                             </div>
                             <div class="text-right">
-                                <span class="font-bold dark:text-gray-200">${product.currentPrice.toLocaleString('ru-RU')} ₽</span>
+                                <span class="font-bold dark:text-gray-200">${formatPrice(product.currentPrice)} ₽</span>
                                 <div class="text-xs ${priceChange < 0 ? 'text-green-500' : 'text-red-500'}">
-                                    ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(priceChange)}%
+                                    ${priceChange < 0 ? '↓' : '↑'} ${Math.abs(safeNumber(priceChange))}%
                                 </div>
                             </div>
                         `;
@@ -1621,14 +1630,14 @@
                                 </div>
                                 <span class="font-medium dark:text-gray-200">${escapeHTML(marketplace.name)}</span>
                             </div>
-                            <span class="font-bold ${price === minPrice ? 'text-green-500' : ''} dark:text-gray-200">${price.toLocaleString('ru-RU')} ₽</span>
+                            <span class="font-bold ${price === minPrice ? 'text-green-500' : ''} dark:text-gray-200">${formatPrice(price)} ₽</span>
                         </div>
                         <div class="price-comparison-bar">
                             <div class="h-full bg-primary" style="width: ${percentage}%"></div>
                         </div>
                         <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            <span>${minPrice.toLocaleString('ru-RU')} ₽</span>
-                            <span>${maxPrice.toLocaleString('ru-RU')} ₽</span>
+                            <span>${formatPrice(minPrice)} ₽</span>
+                            <span>${formatPrice(maxPrice)} ₽</span>
                         </div>
                     `;
                     container.appendChild(comparisonEl);
