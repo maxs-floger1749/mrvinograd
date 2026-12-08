@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock', 'sourceTermsReviewed', 'termsUrl', 'termsReviewedAt'];
+  const REQUIRED = ['sourceId', 'sourceUrl', 'fetchedAt', 'currency', 'price', 'shippingCost', 'inStock', 'sourceTermsReviewed', 'termsUrl', 'termsReviewedAt', 'deliveryCountry', 'deliveryPostalCode'];
   function isoDate(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
       throw new TypeError('fetchedAt must be an ISO 8601 timestamp');
@@ -27,7 +27,7 @@
     if (typeof raw.sourceId !== 'string' || !raw.sourceId.trim()) throw new TypeError('sourceId must be a non-empty string');
     const sourceUrl = httpUrl(raw.sourceUrl, 'sourceUrl');
     const termsUrl = httpUrl(raw.termsUrl, 'termsUrl');
-    const termsReviewedAt = isoDate(raw.termsReviewedAt);
+    const termsReviewedAt = isoDate(raw.termsReviewedAt);\n    if (typeof raw.deliveryCountry !== 'string' || !/^[A-Z]{2}$/.test(raw.deliveryCountry)) throw new TypeError('deliveryCountry must be an ISO 3166-1 alpha-2 code');\n    if (typeof raw.deliveryPostalCode !== 'string' || raw.deliveryPostalCode.trim().length < 2 || raw.deliveryPostalCode.trim().length > 16) throw new TypeError('deliveryPostalCode must contain 2 to 16 characters');\n    const deliveryPostalCode = raw.deliveryPostalCode.trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(raw.currency)) throw new TypeError('currency must be an ISO 4217 code');
     if (typeof raw.inStock !== 'boolean') throw new TypeError('inStock must be an explicit boolean');
     if (typeof raw.sourceTermsReviewed !== 'boolean') throw new TypeError('sourceTermsReviewed must be an explicit boolean');
@@ -39,7 +39,7 @@
     if (productQualityScore !== null && productQualityScore > 100) throw new TypeError('productQualityScore must be between 0 and 100');
     return Object.freeze({
       sourceId: raw.sourceId.trim(), sourceUrl, fetchedAt: isoDate(raw.fetchedAt), termsUrl, termsReviewedAt,
-      currency: raw.currency, price, shippingCost, totalCost: price + shippingCost,
+      currency: raw.currency, price, shippingCost, totalCost: price + shippingCost, deliveryCountry: raw.deliveryCountry, deliveryPostalCode,
       inStock: raw.inStock, productKey: product.productKey,
       sellerId: typeof raw.sellerId === 'string' ? raw.sellerId : null,
       sellerRating, productQualityScore,
@@ -61,7 +61,7 @@
     }
     return Object.freeze({
       productKey: offer.productKey, currency: offer.currency, price: offer.price,
-      shippingCost: offer.shippingCost, inStock: offer.inStock,
+      shippingCost: offer.shippingCost, inStock: offer.inStock, deliveryCountry: offer.deliveryCountry, deliveryPostalCode: offer.deliveryPostalCode,
       qualityScore: offer.productQualityScore, sellerRating: offer.sellerRating,
       updatedAt: offer.fetchedAt, sourceId: offer.sourceId, sourceUrl: offer.sourceUrl, termsUrl: offer.termsUrl, termsReviewedAt: offer.termsReviewedAt,
       offerUrl: offer.offerUrl, warranty: offer.warranty, returnsPolicy: offer.returnsPolicy
