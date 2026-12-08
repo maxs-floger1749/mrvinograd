@@ -14,7 +14,7 @@ const valid = {
 
 test('normalizes feed provenance, full cost, and distinct seller/product scores', () => {
   const offer = normalizeFeedOffer(valid, identity);
-  assert.equal(offer.totalCost, 204.89);
+  assert.ok(Math.abs(offer.totalCost - 204.89) < 1e-9);
   assert.equal(offer.currency, 'EUR');
   assert.equal(offer.sellerRating, 4.7);
   assert.equal(offer.productQualityScore, 92);
