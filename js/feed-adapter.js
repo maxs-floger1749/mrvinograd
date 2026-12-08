@@ -47,9 +47,16 @@
       sourceTermsReviewed: raw.sourceTermsReviewed
     });
   }
-  function toComparableOffer(offer) {
+  function toComparableOffer(offer, options = {}) {
     if (!offer || typeof offer !== 'object') throw new TypeError('A normalized feed offer is required');
     if (offer.sourceTermsReviewed !== true) throw new Error('Source terms must be reviewed before ranking this offer');
+    const now = options.now === undefined ? Date.now() : Number(options.now);
+    const maxAgeMs = options.maxAgeMs === undefined ? 24 * 60 * 60 * 1000 : Number(options.maxAgeMs);
+    const fetchedAtMs = Date.parse(offer.fetchedAt);
+    if (!Number.isFinite(now) || !Number.isFinite(maxAgeMs) || maxAgeMs < 0) throw new TypeError('Freshness options must be finite non-negative timestamps/durations');
+    if (!Number.isFinite(fetchedAtMs) || fetchedAtMs > now + 5 * 60 * 1000 || now - fetchedAtMs > maxAgeMs) {
+      throw new Error('Offer is stale or has an invalid/future source timestamp and cannot be ranked');
+    }
     return Object.freeze({
       productKey: offer.productKey, currency: offer.currency, price: offer.price,
       shippingCost: offer.shippingCost, inStock: offer.inStock,
