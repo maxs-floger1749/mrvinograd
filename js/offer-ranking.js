@@ -2,6 +2,7 @@
     'use strict';
 
     function finiteNonNegative(value) {
+        if (value === null || value === undefined || value === '') return null;
         const number = Number(value);
         return Number.isFinite(number) && number >= 0 ? number : null;
     }
@@ -49,8 +50,8 @@
                 return;
             }
 
-            const sellerRating = Number(offer.sellerRating);
-            const qualityScore = Number(offer.qualityScore);
+            const sellerRating = offer.sellerRating == null ? NaN : Number(offer.sellerRating);
+            const qualityScore = offer.qualityScore == null ? NaN : Number(offer.qualityScore);
             ranked.push({
                 ...offer,
                 price,
