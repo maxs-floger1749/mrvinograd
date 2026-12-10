@@ -2142,14 +2142,46 @@
             }
             
             function performSearch(query) {
-                if (!query.trim()) return;
-                
+                const normalized = String(query || '').trim().toLocaleLowerCase('ru-RU');
+                if (!normalized) return;
                 appState.addSearchHistory(query);
-                showNotification(`Поиск по запросу: ${query}`);
-                
-                setTimeout(() => {
-                    hideSearchSuggestions();
-                }, 500);
+                const matches = appState.products.filter(product =>
+                    [product.name, product.description, product.marketplace, product.category]
+                        .filter(Boolean).join(' ').toLocaleLowerCase('ru-RU').includes(normalized)
+                );
+                const container = document.getElementById('bestOffersContainer');
+                container.replaceChildren();
+                if (!matches.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-sm text-gray-500 dark:text-gray-400 p-4';
+                    empty.textContent = 'В локальном каталоге нет совпадений. Внешние магазины пока не подключены.';
+                    container.append(empty);
+                } else {
+                    matches.forEach(product => {
+                        const card = document.createElement('article');
+                        card.className = 'bg-white dark:bg-dark-800 rounded-xl shadow-md p-4';
+                        const title = document.createElement('h3');
+                        title.className = 'font-semibold dark:text-gray-200';
+                        title.textContent = product.name;
+                        const description = document.createElement('p');
+                        description.className = 'text-sm text-gray-500 dark:text-gray-400 mt-1';
+                        description.textContent = product.description;
+                        const price = document.createElement('p');
+                        price.className = 'text-lg font-bold mt-3 dark:text-gray-200';
+                        price.textContent = formatPrice(product.currentPrice) + ' ₽';
+                        const source = document.createElement('p');
+                        source.className = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+                        source.textContent = product.marketplace + ' · рейтинг карточки: ' + product.rating + ' · ' + (product.inStock ? 'наличие указано в демо' : 'нет в наличии');
+                        const disclaimer = document.createElement('p');
+                        disclaimer.className = 'text-xs text-amber-600 mt-2';
+                        disclaimer.textContent = 'Демонстрационная карточка — цена и наличие не проверены в магазине.';
+                        card.append(title, description, price, source, disclaimer);
+                        container.append(card);
+                    });
+                }
+                showPage('homePage');
+                showNotification('Локальный каталог: найдено ' + matches.length + ' совпадений. Это не поиск по интернет-магазинам.');
+                hideSearchSuggestions();
             }
             
             function showSearchSuggestions() {
