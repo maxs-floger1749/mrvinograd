@@ -2175,7 +2175,25 @@
                         const disclaimer = document.createElement('p');
                         disclaimer.className = 'text-xs text-amber-600 mt-2';
                         disclaimer.textContent = 'Демонстрационная карточка — цена и наличие не проверены в магазине.';
-                        card.append(title, description, price, source, disclaimer);
+                        const favorite = document.createElement('button');
+                        favorite.type = 'button';
+                        favorite.className = 'mt-3 rounded-lg px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 dark:text-gray-200';
+                        const syncFavoriteLabel = () => { favorite.textContent = appState.favorites.includes(product.id) ? '♥ В избранном' : '♡ В избранное'; favorite.setAttribute('aria-pressed', String(appState.favorites.includes(product.id))); };
+                        syncFavoriteLabel();
+                        favorite.addEventListener('click', () => {
+                            const index = appState.favorites.indexOf(product.id);
+                            if (index >= 0) appState.favorites.splice(index, 1);
+                            else appState.favorites.push(product.id);
+                            if (!appState.saveState()) {
+                                if (index >= 0) appState.favorites.push(product.id);
+                                else appState.favorites = appState.favorites.filter(id => id !== product.id);
+                                showNotification('Не удалось сохранить избранное.');
+                                return;
+                            }
+                            syncFavoriteLabel();
+                            showNotification(index >= 0 ? 'Товар удалён из избранного' : 'Товар добавлен в избранное');
+                        });
+                        card.append(title, description, price, source, disclaimer, favorite);
                         container.append(card);
                     });
                 }
