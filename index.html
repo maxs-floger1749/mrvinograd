@@ -2151,57 +2151,67 @@
                 );
                 const container = document.getElementById('bestOffersContainer');
                 container.replaceChildren();
-                if (!matches.length) {
-                    const empty = document.createElement('p');
-                    empty.className = 'text-sm text-gray-500 dark:text-gray-400 p-4';
-                    empty.textContent = 'В локальном каталоге нет совпадений. Внешние магазины пока не подключены.';
-                    container.append(empty);
-                } else {
-                    matches.forEach(product => {
+                const filters = document.createElement('div');
+                filters.className = 'flex flex-wrap items-end gap-3 p-3 mb-3 bg-white dark:bg-dark-800 rounded-xl';
+                filters.innerHTML = '<label class="text-xs">Цена от, ₽<input data-price-min type="number" min="0" step="1" class="block w-28 mt-1 p-2 rounded border bg-transparent" placeholder="0"></label><label class="text-xs">Цена до, ₽<input data-price-max type="number" min="0" step="1" class="block w-28 mt-1 p-2 rounded border bg-transparent" placeholder="Без лимита"></label><label class="text-xs">Сортировка<select data-sort class="block mt-1 p-2 rounded border bg-transparent"><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="rating-desc">Рейтинг карточки</option></select></label><span data-filter-count class="text-xs text-gray-500"></span>';
+                container.append(filters);
+                const results = document.createElement('div');
+                results.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+                container.append(results);
+                function renderFiltered() {
+                    const minRaw = filters.querySelector('[data-price-min]').value;
+                    const maxRaw = filters.querySelector('[data-price-max]').value;
+                    const min = minRaw === '' ? 0 : Number(minRaw);
+                    const max = maxRaw === '' ? Infinity : Number(maxRaw);
+                    const sort = filters.querySelector('[data-sort]').value;
+                    if ((minRaw !== '' && (!Number.isFinite(min) || min < 0)) || (maxRaw !== '' && (!Number.isFinite(max) || max < 0)) || max < min) {
+                        filters.querySelector('[data-filter-count]').textContent = 'Проверьте диапазон цен.';
+                        results.replaceChildren();
+                        return;
+                    }
+                    const visible = matches.filter(product => {
+                        const price = Number(product.currentPrice);
+                        return Number.isFinite(price) && price >= min && price <= max;
+                    }).sort((a,b) => sort === 'price-desc' ? Number(b.currentPrice)-Number(a.currentPrice) : sort === 'rating-desc' ? Number(b.rating||0)-Number(a.rating||0) : Number(a.currentPrice)-Number(b.currentPrice));
+                    filters.querySelector('[data-filter-count]').textContent = 'Показано ' + visible.length + ' из ' + matches.length + ' · цены демонстрационные';
+                    results.replaceChildren();
+                    if (!visible.length) {
+                        const empty = document.createElement('p');
+                        empty.className = 'text-sm text-gray-500 dark:text-gray-400 p-4';
+                        empty.textContent = 'Нет товаров в выбранном диапазоне.';
+                        results.append(empty);
+                    }
+                    visible.forEach(product => {
                         const card = document.createElement('article');
                         card.className = 'bg-white dark:bg-dark-800 rounded-xl shadow-md p-4';
-                        const title = document.createElement('h3');
-                        title.className = 'font-semibold dark:text-gray-200';
-                        title.textContent = product.name;
-                        const description = document.createElement('p');
-                        description.className = 'text-sm text-gray-500 dark:text-gray-400 mt-1';
-                        description.textContent = product.description;
-                        const price = document.createElement('p');
-                        price.className = 'text-lg font-bold mt-3 dark:text-gray-200';
-                        price.textContent = formatPrice(product.currentPrice) + ' ₽';
-                        const source = document.createElement('p');
-                        source.className = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
-                        source.textContent = product.marketplace + ' · рейтинг карточки: ' + product.rating + ' · ' + (product.inStock ? 'наличие указано в демо' : 'нет в наличии');
-                        const disclaimer = document.createElement('p');
-                        disclaimer.className = 'text-xs text-amber-600 mt-2';
-                        disclaimer.textContent = 'Демонстрационная карточка — цена и наличие не проверены в магазине.';
-                        const favorite = document.createElement('button');
-                        favorite.type = 'button';
-                        favorite.className = 'mt-3 rounded-lg px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 dark:text-gray-200';
+                        const title = document.createElement('h3'); title.className = 'font-semibold dark:text-gray-200'; title.textContent = product.name;
+                        const description = document.createElement('p'); description.className = 'text-sm text-gray-500 dark:text-gray-400 mt-1'; description.textContent = product.description;
+                        const price = document.createElement('p'); price.className = 'text-lg font-bold mt-3 dark:text-gray-200'; price.textContent = formatPrice(product.currentPrice) + ' ₽';
+                        const source = document.createElement('p'); source.className = 'text-xs text-gray-500 dark:text-gray-400 mt-1'; source.textContent = product.marketplace + ' · рейтинг карточки: ' + product.rating + ' · ' + (product.inStock ? 'наличие указано в демо' : 'нет в наличии');
+                        const disclaimer = document.createElement('p'); disclaimer.className = 'text-xs text-amber-600 mt-2'; disclaimer.textContent = 'Демонстрационная карточка — цена и наличие не проверены в магазине.';
+                        const favorite = document.createElement('button'); favorite.type = 'button'; favorite.className = 'mt-3 rounded-lg px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 dark:text-gray-200';
                         const syncFavoriteLabel = () => { favorite.textContent = appState.favorites.includes(product.id) ? '♥ В избранном' : '♡ В избранное'; favorite.setAttribute('aria-pressed', String(appState.favorites.includes(product.id))); };
                         syncFavoriteLabel();
                         favorite.addEventListener('click', () => {
                             const index = appState.favorites.indexOf(product.id);
-                            if (index >= 0) appState.favorites.splice(index, 1);
-                            else appState.favorites.push(product.id);
+                            if (index >= 0) appState.favorites.splice(index, 1); else appState.favorites.push(product.id);
                             if (!appState.saveState()) {
-                                if (index >= 0) appState.favorites.push(product.id);
-                                else appState.favorites = appState.favorites.filter(id => id !== product.id);
-                                showNotification('Не удалось сохранить избранное.');
-                                return;
+                                if (index >= 0) appState.favorites.push(product.id); else appState.favorites = appState.favorites.filter(id => id !== product.id);
+                                showNotification('Не удалось сохранить избранное.'); return;
                             }
-                            syncFavoriteLabel();
-                            showNotification(index >= 0 ? 'Товар удалён из избранного' : 'Товар добавлен в избранное');
+                            syncFavoriteLabel(); showNotification(index >= 0 ? 'Товар удалён из избранного' : 'Товар добавлен в избранное');
                         });
-                        card.append(title, description, price, source, disclaimer, favorite);
-                        container.append(card);
+                        card.append(title, description, price, source, disclaimer, favorite); results.append(card);
                     });
                 }
+                filters.addEventListener('input', renderFiltered);
+                filters.addEventListener('change', renderFiltered);
+                renderFiltered();
                 showPage('homePage');
                 showNotification('Локальный каталог: найдено ' + matches.length + ' совпадений. Это не поиск по интернет-магазинам.');
                 hideSearchSuggestions();
             }
-            
+
             function showSearchSuggestions() {
                 document.getElementById('searchSuggestions').classList.remove('hidden');
             }
