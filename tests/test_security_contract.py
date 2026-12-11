@@ -72,6 +72,15 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertNotIn("Math.random() * 0.15", SOURCE)
         self.assertNotIn("Math.random() * 0.2 - 0.1", SOURCE)
 
+    def test_search_results_support_price_range_and_sorting(self):
+        self.assertIn("data-price-min", SOURCE)
+        self.assertIn("data-price-max", SOURCE)
+        self.assertIn("data-sort", SOURCE)
+        self.assertIn("price-asc", SOURCE)
+        self.assertIn("price-desc", SOURCE)
+        self.assertIn("Проверьте диапазон цен.", SOURCE)
+        self.assertIn("цены демонстрационные", SOURCE)
+
 
 if __name__ == "__main__":
     unittest.main()
