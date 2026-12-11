@@ -59,6 +59,13 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn('window.MrVinogradRanking.rankComparableOffers', SOURCE)
         self.assertIn(': 0;', SOURCE)
 
+    def test_search_results_use_persistent_favorites_without_claiming_live_prices(self):
+        self.assertIn("function performSearch(query)", SOURCE)
+        self.assertIn("appState.products.filter(product =>", SOURCE)
+        self.assertIn("appState.favorites.includes(product.id)", SOURCE)
+        self.assertIn("appState.saveState()", SOURCE)
+        self.assertIn("Демонстрационная карточка — цена и наличие не проверены в магазине.", SOURCE)
+
     def test_demo_prices_are_not_randomized(self):
         self.assertIn("Демонстрационные данные.", SOURCE)
         self.assertIn("Детерминированная демонстрационная история", SOURCE)
